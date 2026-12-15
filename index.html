@@ -81,6 +81,9 @@ button{font-family:inherit;cursor:pointer;white-space:nowrap}
 .rn{width:64px;align-self:center;font-weight:700}
 .toolbar{position:sticky;top:0;z-index:5;background:#F6F7F9;padding:10px 0;margin:-16px 0 8px}
 .nav .todayb{width:auto;font-size:14px}
+.nav .undob{width:auto}
+.undob{height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;margin-left:4px}
+.undob:disabled{opacity:.35;cursor:default}
 .todayb{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:700;margin-left:4px}
 .tabrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .tabrow .tabs{margin-bottom:0;flex:1;min-width:0}
@@ -245,6 +248,7 @@ details.chcard[open] summary{margin-bottom:6px}
   #ym{font-size:17px;min-width:96px}
   .nav button{width:32px;height:32px}
   .nav .todayb{height:32px;padding:0 10px;font-size:13px}
+  .undob{height:32px;padding:0 9px;font-size:14px}
   .actions{display:grid;grid-template-columns:1fr 1fr 1.3fr;width:100%;gap:6px}
   .btn{height:36px;padding:0 10px;font-size:13px}
   .lg-only{display:none}
@@ -331,7 +335,7 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
 <div class="sync" id="sync"></div>
 <div class="app" id="app" style="display:none">
   <div class="toolbar">
-    <div class="nav"><button id="prev" aria-label="이전 달">‹</button><span id="ym"></span><button id="next" aria-label="다음 달">›</button><button class="todayb" id="today">오늘</button></div>
+    <div class="nav"><button id="prev" aria-label="이전 달">‹</button><span id="ym"></span><button id="next" aria-label="다음 달">›</button><button class="todayb" id="today">오늘</button><button class="undob" id="undo" title="되돌리기 (Ctrl+Z)" disabled>↶<span class="lg-only"> 되돌리기</span></button><button class="undob" id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷<span class="lg-only"> 다시</span></button></div>
     <div class="actions"><button class="btn" id="btnSettings">설정</button><button class="btn xl" id="btnXlsx"><span class="lg-only">본사용 </span>엑셀</button><button class="btn primary" id="btnShare">이미지<span class="lg-only">로 저장/공유</span></button></div>
   </div>
   <div class="seg" id="seg"></div>
@@ -850,7 +854,7 @@ async function pull(){
   try{
     const {data,error}=await sb.from('schedule').select('data').eq('id',ROW).maybeSingle();
     if(error)throw error;
-    if(data&&data.data&&data.data.staff){S=data.data;saveLocal();setSync('최신 상태','ok')}
+    if(data&&data.data&&data.data.staff){S=data.data;saveLocal();setSync('최신 상태','ok');undoReset()}
     else{await push()}
     return true;
   }catch(e){setSync('서버 연결 실패: '+((e&&e.message)||''),'err');return false}
@@ -882,6 +886,38 @@ document.getElementById('lkRetry').onclick=()=>location.reload();
 document.getElementById('sPull').onclick=async()=>{if(dirty){toast('저장이 끝난 뒤 다시 눌러주세요');return}if(await pull()){render();fillSettings();toast('서버에서 다시 불러왔어요')}};
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&online&&!dirty){if(await pull())render()}});
 window.addEventListener('beforeunload',e=>{if(dirty){push();e.preventDefault();e.returnValue=''}});
+
+/* 되돌리기 */
+let undoStack=[],redoStack=[],lastSnap=JSON.stringify(S),lastCap=0,undoing=false;
+function undoReset(){undoStack=[];redoStack=[];lastSnap=JSON.stringify(S);undoUI()}
+function undoUI(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
+const saveSync=save;
+save=function(){
+  if(!undoing){
+    const now_=Date.now(),lg=S.log&&S.log[0],label=lg&&now_-lg.t<2000?lg.x:'설정 수정';
+    if(label==='설정 수정'&&now_-lastCap<1500&&undoStack.length&&undoStack[undoStack.length-1].label==='설정 수정'){/* 연속 입력은 한 번으로 */}
+    else{undoStack.push({snap:lastSnap,label});if(undoStack.length>50)undoStack.shift()}
+    redoStack=[];lastCap=now_;
+  }
+  saveSync();lastSnap=JSON.stringify(S);undoUI();
+};
+function applySnap(json,logText){
+  const keepLog=S.log||[];S=JSON.parse(json);S.log=keepLog;addLog(logText);
+  undoing=true;save();undoing=false;
+  render();
+  if(!document.getElementById('editor').classList.contains('hidden'))fillEditor();
+  if(!document.getElementById('settings').classList.contains('hidden'))fillSettings();
+}
+function doUndo(){const it=undoStack.pop();if(!it){toast('되돌릴 내용이 없어요');return}redoStack.push({snap:JSON.stringify(S),label:it.label});applySnap(it.snap,'되돌리기: '+it.label);toast('되돌렸어요: '+it.label)}
+function doRedo(){const it=redoStack.pop();if(!it){toast('다시 실행할 내용이 없어요');return}undoStack.push({snap:JSON.stringify(S),label:it.label});applySnap(it.snap,'다시 실행: '+it.label);toast('다시 실행했어요: '+it.label)}
+document.getElementById('undo').onclick=doUndo;
+document.getElementById('redo').onclick=doRedo;
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){e.preventDefault();doUndo()}
+  else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();doRedo()}
+});
 
 render();
 start();
