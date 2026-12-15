@@ -690,13 +690,14 @@ document.getElementById('btnXlsx').onclick=async()=>{
 
 /* server sync (Supabase, 로그인 없음) */
 const SB_URL='https://yoxqdeqtbvnlxjoatyzz.supabase.co',SB_KEY='sb_publishable_B1kUlyJrxD-iIdeE1q3Nvg_SpTOLtpK',ROW='main';
-let sb=null,online=false,pushT=null,dirty=false,pulling=false;
+let sb=null,online=false,pushT=null,dirty=false,pulling=false,lastPushMs=0;
 function setSync(t,c){const e=document.getElementById('sync');e.textContent=t;e.className='sync '+(c||'')}
 function showApp(){document.getElementById('lock').classList.add('hidden');document.getElementById('app').style.display='';firstRender=true;render()}
 const saveLocal=save;
 save=function(){saveLocal();if(!online)return;dirty=true;setSync('저장 중...','ing');clearTimeout(pushT);pushT=setTimeout(push,700)};
 async function push(){
-  const {error}=await sb.from('schedule').upsert({id:ROW,data:S,updated_at:new Date().toISOString()});
+  const now_=new Date();lastPushMs=now_.getTime();
+  const {error}=await sb.from('schedule').upsert({id:ROW,data:S,updated_at:now_.toISOString()});
   if(error){setSync('저장 실패, 다시 시도 중','err');clearTimeout(pushT);pushT=setTimeout(push,5000);return false}
   dirty=false;setSync('저장됨','ok');return true;
 }
@@ -716,8 +717,21 @@ async function start(){
   m.textContent='불러오는 중...';btn.style.display='none';
   if(!window.supabase){m.textContent='인터넷 연결을 확인해 주세요.';btn.style.display='';return}
   sb=sb||window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
-  if(await pull()){online=true;showApp()}
+  if(await pull()){online=true;showApp();listen()}
   else{m.textContent='서버에 연결하지 못했어요. '+document.getElementById('sync').textContent.replace('서버 연결 실패: ','');btn.style.display=''}
+}
+function listen(){
+  sb.channel('schedule-main').on('postgres_changes',{event:'*',schema:'public',table:'schedule',filter:'id=eq.'+ROW},async p=>{
+    const u=p.new&&p.new.updated_at;
+    if(u&&Math.abs(new Date(u).getTime()-lastPushMs)<5)return; // 내가 저장한 것
+    if(dirty)return;
+    if(await pull()){
+      render();
+      if(!document.getElementById('editor').classList.contains('hidden'))fillEditor();
+      if(!document.getElementById('settings').classList.contains('hidden'))fillSettings();
+      toast('다른 기기에서 바뀐 근무표를 불러왔어요');setSync('실시간 연결됨','ok');
+    }
+  }).subscribe(st=>{if(st==='SUBSCRIBED'&&!dirty)setSync('실시간 연결됨','ok')});
 }
 document.getElementById('lkRetry').onclick=()=>location.reload();
 document.getElementById('sPull').onclick=async()=>{if(dirty){toast('저장이 끝난 뒤 다시 눌러주세요');return}if(await pull()){render();fillSettings();toast('서버에서 다시 불러왔어요')}};
