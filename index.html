@@ -317,7 +317,7 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
 <!-- day editor -->
 <div class="backdrop hidden" id="editor"><div class="panel">
   <h3><span id="edTitle"></span><button data-close>×</button></h3>
-  <div class="devask" id="devAsk"><span>이 기기 이름을 정하면 수정 기록에 표시돼요</span><input id="devAskIn" placeholder="예: 엄마 회사 PC"><button class="chip ok" id="devAskOk">저장</button></div>
+  <div class="devask" id="devAsk"><span>이 기기 이름을 정하면 수정 기록에 표시돼요</span><input id="devAskIn" placeholder="예: 매장 PC, 매니저 휴대폰"><button class="chip ok" id="devAskOk">저장</button></div>
   <div id="edRows"></div>
   <label class="chk"><input type="checkbox" id="edHoliday"> 공휴일 (빨간 날, 평일이면 지급휴무 +1일)</label>
   <label class="chk"><input type="checkbox" id="edClosed"> 정기휴무 (매장 쉬는 날, 전원 휴무로 계산)</label>
@@ -338,7 +338,7 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="field"><label>정기 휴무</label><div class="fhint" id="sRegInfo"></div></div>
     <div class="field"><label>특이사항 (한 줄에 하나씩, 최대 3줄)</label><textarea id="sMemo" placeholder="예: 24~26일 매장 행사"></textarea></div>
   </div>
-  <div class="field"><label>이 기기 이름 (수정 기록에 표시)</label><input id="sDev" placeholder="예: 엄마 회사 PC"></div>
+  <div class="field"><label>이 기기 이름 (수정 기록에 표시)</label><input id="sDev" placeholder="예: 매장 PC, 매니저 휴대폰"></div>
   <div class="field"><label>수정 기록</label><button class="btn" id="sLog">수정 기록 보기</button></div>
   <div class="field"><label>서버 저장</label><div class="navrow"><button class="btn" id="sPull">서버에서 다시 불러오기</button></div></div>
   <div class="field"><label>다른 달 근무 가져오기</label><button class="btn" id="sCopyPrev">지난달 근무를 이번 달에 그대로 복사</button></div>
