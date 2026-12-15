@@ -134,6 +134,17 @@ details.chcard[open] summary{margin-bottom:6px}
 .dcheck{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
 .drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 0;font-size:13px}
 .drow b{margin-right:4px}.drow .sub{color:var(--sub)}
+.cell.closed{background:linear-gradient(140deg,#FFA3C2 0%,#F2588F 100%);display:flex;flex-direction:column}
+.cell.closed .dn,.cell.closed .dn.red,.cell.closed .dn.blue{color:#fff}
+.closedfill{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;text-align:center;min-height:64px}
+.closedfill b{font-size:18px;font-weight:900;letter-spacing:.5px;word-break:keep-all;line-height:1.2}
+.closedfill span{font-size:11px;font-weight:700;opacity:.92}
+.row.closed{background:linear-gradient(100deg,#FFA3C2,#F2588F);border-radius:8px}
+.row.closed .rd b,.row.closed .rd span{color:#fff!important}
+.rb .closedfill{flex-direction:row;justify-content:flex-start;min-height:0;gap:8px}
+.rb .closedfill b{font-size:16px}
+.export-host .closedfill b{font-size:22px}
+.export-host .closedfill span{font-size:13px}
 .closedb{background:#4B5563;color:#fff;font-size:11px;font-weight:800;border-radius:5px;padding:3px 0;text-align:center;margin-bottom:3px}
 .rb .closedb{padding:5px 10px;font-size:13px;margin:0}
 .export-host .closedb{font-size:14px;padding:5px 0}
@@ -231,6 +242,8 @@ details.chcard[open] summary{margin-bottom:6px}
   .chcard{padding:10px 12px}
   .chlist{font-size:13px}
   .lst{padding:8px}
+  .closedfill b{font-size:14px;letter-spacing:0}
+  .cell .closedfill span{display:none}
   .checks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .ccard{padding:8px;border-radius:12px}
   .cn{font-size:14px}
@@ -406,7 +419,7 @@ function toast(t){const e=document.getElementById('toast');e.textContent=t;e.cla
 
 function dayBody(d,person){
   let h='';
-  if(closedOf().includes(d))h+='<div class="closedb">정기휴무</div>';
+  if(closedOf().includes(d))return '<div class="closedfill"><b>정기<wbr>휴무</b><span>매장 쉬는 날</span></div>';
     if(person&&pmode==='big'){
       const v=get(d,person.id);
       const pv=prevOf(d,person.id);
@@ -449,7 +462,7 @@ function gridHTML(mm,first,n,person,isToday){
     const w=(first+d-1)%7,hol=mm.holidays.includes(d);
     const cls=(w==0||hol)?'red':w==6?'blue':'';
     const dchg=S.staff.some(s=>prevOf(d,s.id)!==null);
-    h+=`<div class="cell ${isToday(d)?'today':''} ${dchg?'cchg':''}" data-d="${d}"><div class="dn ${cls}">${d}<span>${dchg?'<span class="chgtag">변경</span>':''}${isToday(d)?'<span class="todaytag">오늘</span>':''}</span></div>`;
+    h+=`<div class="cell ${isToday(d)?'today':''} ${dchg?'cchg':''} ${closedOf().includes(d)?'closed':''}" data-d="${d}"><div class="dn ${cls}">${d}<span>${dchg?'<span class="chgtag">변경</span>':''}${isToday(d)?'<span class="todaytag">오늘</span>':''}</span></div>`;
     h+=dayBody(d,person);
     h+='</div>';
   }
@@ -506,7 +519,7 @@ function listHTML(){
   for(let d=1;d<=n;d++){
     const w=new Date(Y,M-1,d).getDay(),hol=mm.holidays.includes(d),cls=(w==0||hol)?'red':w==6?'blue':'';
     const dchg=S.staff.some(s=>prevOf(d,s.id)!==null),td=now.getFullYear()===Y&&now.getMonth()+1===M&&now.getDate()===d;
-    h+=`<div class="row ${td?'today':''} ${dchg?'cchg':''} ${w==0?'wk':''}" data-d="${d}" id="day-${d}"><div class="rd ${cls}"><b>${d}</b><span>${DOW[w]}${td?' 오늘':''}</span></div><div class="rb">${dayBody(d,person)}</div>${dchg?'<span class="chgtag">변경</span>':''}</div>`;
+    h+=`<div class="row ${td?'today':''} ${dchg?'cchg':''} ${w==0?'wk':''} ${closedOf().includes(d)?'closed':''}" data-d="${d}" id="day-${d}"><div class="rd ${cls}"><b>${d}</b><span>${DOW[w]}${td?' 오늘':''}</span></div><div class="rb">${dayBody(d,person)}</div>${dchg?'<span class="chgtag">변경</span>':''}</div>`;
   }
   return h+'</div>';
 }
