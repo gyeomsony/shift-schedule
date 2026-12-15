@@ -137,6 +137,20 @@ details.chcard[open] summary{margin-bottom:6px}
 .rs-p{font-size:14px;line-height:1.6;margin:0 0 10px}
 .rs-p.sub{color:var(--sub);font-size:13px}
 .btn.rsgo{background:var(--red);border-color:var(--red);color:#fff}
+.pinlock{position:fixed;inset:0;z-index:60;background:#F6F7F9;display:flex;align-items:center;justify-content:center;padding:20px}
+.pinlock.hidden{display:none}
+.pinbox{width:100%;max-width:300px;text-align:center}
+.pin-t{font-size:22px;font-weight:800}
+.pin-s{font-size:14px;color:var(--sub);margin:6px 0 18px}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:8px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #C9CED6;display:block}
+.pin-dots i.on{background:var(--ink);border-color:var(--ink)}
+.pin-dots.shake{animation:shk .4s}
+@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pin-m{font-size:13px;color:var(--red);min-height:20px;margin-bottom:10px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pin-pad button{height:60px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:22px;font-weight:700}
+.pin-pad button:active{background:#EEF0F3}
 .lock{position:fixed;inset:0;z-index:50;background:#F6F7F9;display:flex;align-items:center;justify-content:center;padding:20px}
 .lock.hidden{display:none}
 .lockbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -339,6 +353,13 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
   <button class="btn primary" id="lkRetry" style="display:none">다시 시도</button>
 </div></div>
 <div class="sync" id="sync"></div>
+<div class="pinlock hidden" id="pinlock"><div class="pinbox">
+  <div class="pin-t" id="pinTitle">비밀번호</div>
+  <div class="pin-s" id="pinSub">숫자 4자리를 입력하세요</div>
+  <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div class="pin-m" id="pinMsg"></div>
+  <div class="pin-pad" id="pinPad"></div>
+</div></div>
 <div class="app" id="app" style="display:none">
   <div class="toolbar">
     <div class="nav"><button id="prev" aria-label="이전 달">‹</button><span id="ym"></span><button id="next" aria-label="다음 달">›</button><button class="todayb" id="today">오늘</button><button class="undob" id="undo" title="되돌리기 (Ctrl+Z)" disabled>↶<span class="lg-only"> 되돌리기</span></button><button class="undob" id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷<span class="lg-only"> 다시</span></button></div>
@@ -377,6 +398,8 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="field"><label>정기 휴무</label><div class="fhint" id="sRegInfo"></div></div>
     <div class="field"><label>특이사항 (한 줄에 하나씩, 최대 3줄)</label><textarea id="sMemo" placeholder="예: 24~26일 매장 행사"></textarea></div>
   </div>
+  <div class="field"><label>비밀번호 (숫자 4자리)</label><div class="fhint" id="sPinInfo" style="margin:0 0 8px"></div>
+    <div class="navrow"><input id="sPinIn" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 4자리" style="flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px"><button class="btn" id="sPinSet">저장</button><button class="btn danger" id="sPinOff">해제</button></div></div>
   <div class="field"><label>이 기기 이름 (수정 기록에 표시)</label><input id="sDev" placeholder="예: 매장 PC, 매니저 휴대폰"></div>
   <div class="field"><label>수정 기록</label><button class="btn" id="sLog">수정 기록 보기</button></div>
   <div class="field"><label>서버 저장</label><div class="navrow"><button class="btn" id="sPull">서버에서 다시 불러오기</button></div></div>
@@ -647,7 +670,7 @@ document.getElementById('edNext').onclick=()=>{if(edDay<dim(Y,M)){edDay++;fillEd
 
 /* settings */
 function fillSettings(){
-  sDev.value=devName();sTitle.value=S.title;sA.value=S.timeA;sB.value=S.timeB;sH.value=S.hours||'';
+  sDev.value=devName();document.getElementById('sPinInfo').textContent=S.pinHash?'비밀번호가 설정되어 있어요. 바꾸려면 새 4자리를 입력하고 저장하세요.':'비밀번호가 없어요. 4자리를 입력하고 저장하면 열 때 비밀번호를 물어봐요.';document.getElementById('sPinOff').style.display=S.pinHash?'':'none';document.getElementById('sPinIn').value='';sTitle.value=S.title;sA.value=S.timeA;sB.value=S.timeB;sH.value=S.hours||'';
   const q=hqOf();document.getElementById('sHqTitle').textContent=`${M}월 본사 엑셀 정보`;
   sPaid.value=q.paid??'';sMemo.value=q.memo||'';const pa=paidAuto();
   document.getElementById('sPaidAuto').textContent=`자동 계산: ${pa.total}일 (토, 일 ${pa.we}일 + 평일 공휴일 ${pa.wh}일)`+(q.paid!==''&&q.paid!=null&&+q.paid!==pa.total?'. 지금은 직접 입력한 값을 쓰고 있어요':'');
@@ -882,7 +905,7 @@ async function start(){
   m.textContent='불러오는 중...';btn.style.display='none';
   if(!window.supabase){m.textContent='인터넷 연결을 확인해 주세요.';btn.style.display='';return}
   sb=sb||window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
-  if(await pull()){online=true;showApp();listen()}
+  if(await pull()){online=true;if(needPin())showPin();else showApp();listen()}
   else{m.textContent='서버에 연결하지 못했어요. '+document.getElementById('sync').textContent.replace('서버 연결 실패: ','');btn.style.display=''}
 }
 function listen(){
@@ -891,6 +914,7 @@ function listen(){
     if(u&&Math.abs(tsMs(u)-lastPushMs)<5)return; // 내가 저장한 것
     if(dirty)return;
     if((await pull())===true){
+      if(needPin()){showPin();return}
       render();
       if(!document.getElementById('editor').classList.contains('hidden'))fillEditor();
       if(!document.getElementById('settings').classList.contains('hidden'))fillSettings();
@@ -903,6 +927,33 @@ document.getElementById('lkRetry').onclick=()=>location.reload();
 document.getElementById('sPull').onclick=async()=>{if(dirty){toast('저장이 끝난 뒤 다시 눌러주세요');return}if(await pull()){render();fillSettings();toast('서버에서 다시 불러왔어요')}};
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&online&&!dirty){if((await pull())===true)render()}});
 window.addEventListener('beforeunload',e=>{if(dirty){push();e.preventDefault();e.returnValue=''}});
+
+/* 숫자 4자리 비밀번호 (화면 잠금) */
+const pinH=p=>{let h=0x811c9dc5;for(const c of 'shift-pin-'+p){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+function pinOk(){try{return localStorage.getItem('sched-pin-ok')===S.pinHash}catch(e){return false}}
+function needPin(){return !!S.pinHash&&!pinOk()}
+let pinBuf='';
+function pinDraw(){document.querySelectorAll('#pinDots i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
+function showPin(){
+  pinBuf='';pinDraw();document.getElementById('pinMsg').textContent='';
+  document.getElementById('app').style.display='none';document.querySelectorAll('.backdrop').forEach(b=>b.classList.add('hidden'));
+  document.getElementById('lock').classList.add('hidden');document.getElementById('pinlock').classList.remove('hidden');
+}
+document.getElementById('pinPad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-k="${k}">${k}</button>`:'<span></span>').join('');
+function pinKey(k){
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);pinDraw();return}
+  if(!/^\d$/.test(k)||pinBuf.length>=4)return;
+  pinBuf+=k;pinDraw();document.getElementById('pinMsg').textContent='';
+  if(pinBuf.length===4){
+    if(pinH(pinBuf)===S.pinHash){try{localStorage.setItem('sched-pin-ok',S.pinHash)}catch(e){}document.getElementById('pinlock').classList.add('hidden');showApp()}
+    else{const b=document.getElementById('pinDots');b.classList.add('shake');document.getElementById('pinMsg').textContent='비밀번호가 달라요';setTimeout(()=>{b.classList.remove('shake');pinBuf='';pinDraw()},450)}
+  }
+}
+document.getElementById('pinPad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)pinKey(b.dataset.k)};
+document.addEventListener('keydown',e=>{if(document.getElementById('pinlock').classList.contains('hidden'))return;if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('⌫')});
+document.getElementById('sPinSet').onclick=()=>{const v=document.getElementById('sPinIn').value.trim();if(!/^\d{4}$/.test(v)){toast('숫자 4자리로 입력해 주세요');return}
+  S.pinHash=pinH(v);try{localStorage.setItem('sched-pin-ok',S.pinHash)}catch(e){}addLog('비밀번호 설정');save();fillSettings();toast('비밀번호를 저장했어요. 다른 기기에서는 처음 한 번 입력해야 해요')};
+document.getElementById('sPinOff').onclick=e=>twoTap(e.target,'한 번 더 누르면 해제',()=>{delete S.pinHash;addLog('비밀번호 해제');save();fillSettings();toast('비밀번호를 해제했어요')});
 
 /* 이번 달 초기화 */
 document.getElementById('btnReset').onclick=()=>{document.getElementById('rsTitle').textContent=`${Y}년 ${M}월 근무를 초기화할까요?`;show('resetm')};
