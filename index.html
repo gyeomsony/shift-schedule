@@ -112,6 +112,22 @@ details.chcard[open] summary{margin-bottom:6px}
 .rb .warn{margin:0}
 .rb .big{margin:0;padding:8px 22px;font-size:17px!important}
 .rb .was{margin:0;font-size:12px!important}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"r" "l" "m"}
+.side-r{grid-area:r}.side-l{grid-area:l}.main{grid-area:m;min-width:0}
+@media (min-width:1200px){
+  .app{max-width:1720px}
+  .layout{grid-template-columns:272px minmax(0,1fr) 300px;grid-template-areas:"l m r";gap:16px;align-items:start}
+  .side-l,.side-r{position:sticky;top:66px;max-height:calc(100vh - 80px);overflow:auto}
+  .side-l .tabrow{flex-direction:column;align-items:stretch;gap:8px}
+  .side-l .tabs{flex-wrap:wrap}
+  .side-l .lay{align-self:flex-start}
+  .side-l .checks{grid-template-columns:1fr}
+  .side-r .quick{grid-template-columns:1fr}
+  .main .paper{padding:16px 18px}
+  .main .ph{margin-bottom:8px}
+  .main .cell{min-height:100px}
+  .main .hint{margin-top:8px}
+}
 .lock{position:fixed;inset:0;z-index:50;background:#F6F7F9;display:flex;align-items:center;justify-content:center;padding:20px}
 .lock.hidden{display:none}
 .lockbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -319,12 +335,12 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="actions"><button class="btn" id="btnSettings">설정</button><button class="btn xl" id="btnXlsx"><span class="lg-only">본사용 </span>엑셀</button><button class="btn primary" id="btnShare">이미지<span class="lg-only">로 저장/공유</span></button></div>
   </div>
   <div class="seg" id="seg"></div>
-  <div class="quick" id="quick"></div>
-  <div id="changes"></div>
-  <div class="tabrow"><div class="tabs" id="tabs"></div><div class="lay" id="lay"></div></div>
-  <div id="checks"></div>
-  <div id="sheet"></div>
-  <p class="hint">날짜 칸을 누르면 근무를 바꿀 수 있어요. 고친 내용은 서버에 자동 저장됩니다.<br>직원 이름이나 점검 카드를 누르면 그 직원 근무표만 볼 수 있고, 그 화면 그대로 이미지로 보낼 수 있어요.</p>
+  <div class="layout">
+  <aside class="side-r"><div class="quick" id="quick"></div><div id="changes"></div></aside>
+  <aside class="side-l"><div class="tabrow"><div class="tabs" id="tabs"></div><div class="lay" id="lay"></div></div><div id="checks"></div></aside>
+  <main class="main"><div id="sheet"></div>
+  <p class="hint">날짜 칸을 누르면 근무를 바꿀 수 있어요. 고친 내용은 서버에 자동 저장됩니다.<br>직원 이름이나 점검 카드를 누르면 그 직원 근무표만 볼 수 있고, 그 화면 그대로 이미지로 보낼 수 있어요.</p></main>
+  </div>
 </div>
 
 <!-- day editor -->
