@@ -131,6 +131,12 @@ details.chcard[open] summary{margin-bottom:6px}
   .main .cell{min-height:100px}
   .main .hint{margin-top:8px}
 }
+.mainbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.btn.reset{height:34px;font-size:13px;color:var(--red);border-color:#F7C6C8;background:#fff}
+.btn.reset:hover{background:#FFF6F6}
+.rs-p{font-size:14px;line-height:1.6;margin:0 0 10px}
+.rs-p.sub{color:var(--sub);font-size:13px}
+.btn.rsgo{background:var(--red);border-color:var(--red);color:#fff}
 .lock{position:fixed;inset:0;z-index:50;background:#F6F7F9;display:flex;align-items:center;justify-content:center;padding:20px}
 .lock.hidden{display:none}
 .lockbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -342,7 +348,7 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
   <div class="layout">
   <aside class="side-r"><div class="quick" id="quick"></div><div id="changes"></div></aside>
   <aside class="side-l"><div class="tabrow"><div class="tabs" id="tabs"></div><div class="lay" id="lay"></div></div><div id="checks"></div></aside>
-  <main class="main"><div id="sheet"></div>
+  <main class="main"><div class="mainbar"><button class="btn reset" id="btnReset"></button></div><div id="sheet"></div>
   <p class="hint">날짜 칸을 누르면 근무를 바꿀 수 있어요. 고친 내용은 서버에 자동 저장됩니다.<br>직원 이름이나 점검 카드를 누르면 그 직원 근무표만 볼 수 있고, 그 화면 그대로 이미지로 보낼 수 있어요.</p></main>
   </div>
 </div>
@@ -392,6 +398,12 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
 <div class="backdrop hidden" id="logm"><div class="panel">
   <h3>수정 기록<button data-close>×</button></h3>
   <div id="logList"></div>
+</div></div>
+<div class="backdrop hidden" id="resetm"><div class="panel">
+  <h3><span id="rsTitle"></span><button data-close>×</button></h3>
+  <p class="rs-p">이번 달에 입력한 <b>근무(오픈, 마감, 휴무, 연차, 기타)와 정기휴무 지정</b>이 모두 지워져요.<br>공휴일 표시와 본사 엑셀 정보(지급휴무, 잔여연차, 특이사항)는 그대로 남아요.</p>
+  <p class="rs-p sub">실수로 눌렀다면 맨 위 ↶ 되돌리기로 바로 복구할 수 있어요.</p>
+  <div class="navrow"><button class="btn" data-close>취소</button><button class="btn rsgo" id="rsGo">초기화</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -593,6 +605,7 @@ function render(){
   document.getElementById('quick').innerHTML=quickHTML();
   document.getElementById('changes').innerHTML=changesHTML();
   document.getElementById('checks').innerHTML=checksHTML();
+  document.getElementById('btnReset').textContent=`↺ ${M}월 근무 초기화`;
   document.getElementById('lay').innerHTML=[['cal','달력'],['list','목록']].map(([k,t])=>`<button class="${layout===k?'on':''}" data-l="${k}">${t}</button>`).join('');
   document.getElementById('sheet').innerHTML=layout==='list'?listHTML():paperHTML();
   if(firstRender){firstRender=false;if(layout==='list'&&now.getFullYear()===Y&&now.getMonth()+1===M){const el=document.getElementById('day-'+now.getDate());if(el)setTimeout(()=>el.scrollIntoView({block:'center'}),50)}}
@@ -891,6 +904,9 @@ document.getElementById('sPull').onclick=async()=>{if(dirty){toast('저장이 �
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&online&&!dirty){if((await pull())===true)render()}});
 window.addEventListener('beforeunload',e=>{if(dirty){push();e.preventDefault();e.returnValue=''}});
 
+/* 이번 달 초기화 */
+document.getElementById('btnReset').onclick=()=>{document.getElementById('rsTitle').textContent=`${Y}년 ${M}월 근무를 초기화할까요?`;show('resetm')};
+document.getElementById('rsGo').onclick=()=>{const mm=mon();mm.days={};mm.closed=[];addLog(`${M}월 근무 초기화`);save();render();document.getElementById('resetm').classList.add('hidden');toast(`${M}월 근무를 초기화했어요`)};
 /* 되돌리기 */
 let undoStack=[],redoStack=[],lastSnap=JSON.stringify(S),lastCap=0,undoing=false;
 function undoReset(){undoStack=[];redoStack=[];lastSnap=JSON.stringify(S);undoUI()}
