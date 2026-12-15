@@ -142,15 +142,18 @@ details.chcard[open] summary{margin-bottom:6px}
 .pinbox{width:100%;max-width:300px;text-align:center}
 .pin-t{font-size:22px;font-weight:800}
 .pin-s{font-size:14px;color:var(--sub);margin:6px 0 18px}
-.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:8px}
-.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #C9CED6;display:block}
-.pin-dots i.on{background:var(--ink);border-color:var(--ink)}
-.pin-dots.shake{animation:shk .4s}
 @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-.pin-m{font-size:13px;color:var(--red);min-height:20px;margin-bottom:10px}
-.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.pin-pad button{height:60px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:22px;font-weight:700}
-.pin-pad button:active{background:#EEF0F3}
+.pin-m{font-size:13px;color:var(--red);min-height:18px}
+#pinIn{width:100%;height:56px;border:1px solid var(--line);border-radius:14px;text-align:center;font-size:26px;letter-spacing:14px;font-family:inherit;background:#fff}
+#pinIn:focus{outline:2px solid var(--ink);outline-offset:1px}
+#pinIn.shake{animation:shk .4s}
+#pinForm{display:flex;flex-direction:column;gap:8px}
+#pinForm .btn{height:48px;font-size:15px}
+.viewtag{display:none;margin-left:6px;font-size:12px;font-weight:800;color:#0B7F72;background:#E6F7F4;border-radius:999px;padding:5px 10px;white-space:nowrap}
+body.view .viewtag{display:inline-block}
+body.view #btnSettings,body.view #btnXlsx,body.view #undo,body.view #redo,body.view .mainbar,body.view #checks,body.view .chbtns,body.view .hint,body.view .qhead button{display:none!important}
+body.view .cell,body.view .row{cursor:default}
+body.view .actions{display:flex!important}
 .lock{position:fixed;inset:0;z-index:50;background:#F6F7F9;display:flex;align-items:center;justify-content:center;padding:20px}
 .lock.hidden{display:none}
 .lockbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -356,13 +359,13 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
 <div class="pinlock hidden" id="pinlock"><div class="pinbox">
   <div class="pin-t" id="pinTitle">비밀번호</div>
   <div class="pin-s" id="pinSub">숫자 4자리를 입력하세요</div>
-  <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <form id="pinForm" autocomplete="off"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
   <div class="pin-m" id="pinMsg"></div>
-  <div class="pin-pad" id="pinPad"></div>
+  <button class="btn primary" type="submit">확인</button></form>
 </div></div>
 <div class="app" id="app" style="display:none">
   <div class="toolbar">
-    <div class="nav"><button id="prev" aria-label="이전 달">‹</button><span id="ym"></span><button id="next" aria-label="다음 달">›</button><button class="todayb" id="today">오늘</button><button class="undob" id="undo" title="되돌리기 (Ctrl+Z)" disabled>↶<span class="lg-only"> 되돌리기</span></button><button class="undob" id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷<span class="lg-only"> 다시</span></button></div>
+    <div class="nav"><button id="prev" aria-label="이전 달">‹</button><span id="ym"></span><button id="next" aria-label="다음 달">›</button><button class="todayb" id="today">오늘</button><span class="viewtag">보기 전용</span><button class="undob" id="undo" title="되돌리기 (Ctrl+Z)" disabled>↶<span class="lg-only"> 되돌리기</span></button><button class="undob" id="redo" title="다시 실행 (Ctrl+Shift+Z)" disabled>↷<span class="lg-only"> 다시</span></button></div>
     <div class="actions"><button class="btn" id="btnSettings">설정</button><button class="btn xl" id="btnXlsx"><span class="lg-only">본사용 </span>엑셀</button><button class="btn primary" id="btnShare">이미지<span class="lg-only">로 저장/공유</span></button></div>
   </div>
   <div class="seg" id="seg"></div>
@@ -398,6 +401,10 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="field"><label>정기 휴무</label><div class="fhint" id="sRegInfo"></div></div>
     <div class="field"><label>특이사항 (한 줄에 하나씩, 최대 3줄)</label><textarea id="sMemo" placeholder="예: 24~26일 매장 행사"></textarea></div>
   </div>
+  <div class="field"><label>직원용 보기 링크 (보기만 가능, 비밀번호 없이 열림)</label>
+    <input id="sViewLink" readonly style="width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:13px;margin-bottom:6px">
+    <div class="navrow"><button class="btn primary" id="sViewCopy">링크 복사</button><button class="btn" id="sViewNew">새 링크로 바꾸기</button></div>
+    <div class="fhint">새 링크로 바꾸면 예전 링크는 더 이상 열리지 않아요.</div></div>
   <div class="field"><label>비밀번호 (숫자 4자리)</label><div class="fhint" id="sPinInfo" style="margin:0 0 8px"></div>
     <div class="navrow"><input id="sPinIn" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 4자리" style="flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px"><button class="btn" id="sPinSet">저장</button><button class="btn danger" id="sPinOff">해제</button></div></div>
   <div class="field"><label>이 기기 이름 (수정 기록에 표시)</label><input id="sDev" placeholder="예: 매장 PC, 매니저 휴대폰"></div>
@@ -554,10 +561,11 @@ function fallbackCopy(s,cb){const ta=document.createElement('textarea');ta.value
 
 function changesHTML(){
   const L=changeList();
+  if(VIEW&&(!L||!L.length))return '';
   if(L===null)return `<div class="chcard"><div class="qhead">변경 알림</div><div class="qrow">근무표 이미지를 직원들에게 보낸 뒤 아래 버튼을 누르세요. 그 뒤로 바뀐 근무는 빨간 테두리로 표시되고, 변경 안내 문구도 자동으로 만들어져요.</div><div class="chbtns"><button class="btn" id="chBase">지금 근무표를 기준으로 저장</button></div></div>`;
   if(!L.length)return `<div class="chcard ok"><div class="qrow">지난번에 보낸 ${M}월 근무표와 달라진 근무가 없어요.</div></div>`;
   const n=L.reduce((a,x)=>a+x.items.length,0);
-  return `<details class="chcard" ${window.innerWidth>640?'open':''}><summary class="qhead">지난번에 보낸 근무표에서 바뀐 근무 ${n}건</summary><div class="chlist">${L.map(x=>`<div><b>${M}/${x.d}(${DOW[new Date(Y,M-1,x.d).getDay()]})</b> ${x.items.map(i=>`${esc(i.name)} ${lab(i.p)} → <b class="to">${lab(i.c)}</b>`).join(', ')}</div>`).join('')}</div>
+  return `<details class="chcard" ${window.innerWidth>640?'open':''}><summary class="qhead">${VIEW?'최근 바뀐 근무':'지난번에 보낸 근무표에서 바뀐 근무'} ${n}건</summary><div class="chlist">${L.map(x=>`<div><b>${M}/${x.d}(${DOW[new Date(Y,M-1,x.d).getDay()]})</b> ${x.items.map(i=>`${esc(i.name)} ${lab(i.p)} → <b class="to">${lab(i.c)}</b>`).join(', ')}</div>`).join('')}</div>
   <div class="chbtns"><button class="btn primary" id="chCopy">변경 안내 문구 복사</button><button class="btn" id="chBase">직원들에게 보냈어요 (표시 지우기)</button></div></details>`;
 }
 function changesText(){
@@ -670,6 +678,7 @@ document.getElementById('edNext').onclick=()=>{if(edDay<dim(Y,M)){edDay++;fillEd
 
 /* settings */
 function fillSettings(){
+  if(!S.viewToken){S.viewToken=newTok();save()}document.getElementById('sViewLink').value=viewURL();
   sDev.value=devName();document.getElementById('sPinInfo').textContent=S.pinHash?'비밀번호가 설정되어 있어요. 바꾸려면 새 4자리를 입력하고 저장하세요.':'비밀번호가 없어요. 4자리를 입력하고 저장하면 열 때 비밀번호를 물어봐요.';document.getElementById('sPinOff').style.display=S.pinHash?'':'none';document.getElementById('sPinIn').value='';sTitle.value=S.title;sA.value=S.timeA;sB.value=S.timeB;sH.value=S.hours||'';
   const q=hqOf();document.getElementById('sHqTitle').textContent=`${M}월 본사 엑셀 정보`;
   sPaid.value=q.paid??'';sMemo.value=q.memo||'';const pa=paidAuto();
@@ -720,7 +729,7 @@ document.getElementById('tabs').onclick=e=>{const b=e.target.closest('.tab');if(
 document.getElementById('quick').onclick=e=>{const b=e.target.closest('[data-copy]');if(b)copyText(+b.dataset.copy)};
 document.getElementById('lay').onclick=e=>{const b=e.target.closest('[data-l]');if(b){layout=b.dataset.l;try{localStorage.setItem('sched-layout',layout)}catch(x){}render()}};
 document.getElementById('today').onclick=()=>{Y=now.getFullYear();M=now.getMonth()+1;render();if(layout==='list'){const el=document.getElementById('day-'+now.getDate());if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}};
-document.getElementById('sheet').onclick=e=>{const c=e.target.closest('[data-d]');if(c)openEditor(+c.dataset.d)};
+document.getElementById('sheet').onclick=e=>{if(VIEW)return;const c=e.target.closest('[data-d]');if(c)openEditor(+c.dataset.d)};
 document.getElementById('btnSettings').onclick=()=>{fillSettings();show('settings')};
 
 /* file saving */
@@ -905,7 +914,10 @@ async function start(){
   m.textContent='불러오는 중...';btn.style.display='none';
   if(!window.supabase){m.textContent='인터넷 연결을 확인해 주세요.';btn.style.display='';return}
   sb=sb||window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
-  if(await pull()){online=true;if(needPin())showPin();else showApp();listen()}
+  if(await pull()){online=true;
+    if(VT){if(S.viewToken&&VT===S.viewToken)enterView();else viewExpired()}
+    else if(needPin())showPin();else showApp();
+    listen()}
   else{m.textContent='서버에 연결하지 못했어요. '+document.getElementById('sync').textContent.replace('서버 연결 실패: ','');btn.style.display=''}
 }
 function listen(){
@@ -914,7 +926,8 @@ function listen(){
     if(u&&Math.abs(tsMs(u)-lastPushMs)<5)return; // 내가 저장한 것
     if(dirty)return;
     if((await pull())===true){
-      if(needPin()){showPin();return}
+      if(VIEW){if(S.viewToken!==VT){viewExpired();return}}
+      else if(needPin()){showPin();return}
       render();
       if(!document.getElementById('editor').classList.contains('hidden'))fillEditor();
       if(!document.getElementById('settings').classList.contains('hidden'))fillSettings();
@@ -932,28 +945,33 @@ window.addEventListener('beforeunload',e=>{if(dirty){push();e.preventDefault();e
 const pinH=p=>{let h=0x811c9dc5;for(const c of 'shift-pin-'+p){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 function pinOk(){try{return localStorage.getItem('sched-pin-ok')===S.pinHash}catch(e){return false}}
 function needPin(){return !!S.pinHash&&!pinOk()}
-let pinBuf='';
-function pinDraw(){document.querySelectorAll('#pinDots i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
 function showPin(){
-  pinBuf='';pinDraw();document.getElementById('pinMsg').textContent='';
+  document.getElementById('pinMsg').textContent='';
   document.getElementById('app').style.display='none';document.querySelectorAll('.backdrop').forEach(b=>b.classList.add('hidden'));
   document.getElementById('lock').classList.add('hidden');document.getElementById('pinlock').classList.remove('hidden');
+  const i=document.getElementById('pinIn');i.value='';setTimeout(()=>i.focus(),50);
 }
-document.getElementById('pinPad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-k="${k}">${k}</button>`:'<span></span>').join('');
-function pinKey(k){
-  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);pinDraw();return}
-  if(!/^\d$/.test(k)||pinBuf.length>=4)return;
-  pinBuf+=k;pinDraw();document.getElementById('pinMsg').textContent='';
-  if(pinBuf.length===4){
-    if(pinH(pinBuf)===S.pinHash){try{localStorage.setItem('sched-pin-ok',S.pinHash)}catch(e){}document.getElementById('pinlock').classList.add('hidden');showApp()}
-    else{const b=document.getElementById('pinDots');b.classList.add('shake');document.getElementById('pinMsg').textContent='비밀번호가 달라요';setTimeout(()=>{b.classList.remove('shake');pinBuf='';pinDraw()},450)}
-  }
+function pinTry(){
+  const i=document.getElementById('pinIn'),v=i.value.trim();
+  if(!/^\d{4}$/.test(v)){document.getElementById('pinMsg').textContent='숫자 4자리를 입력하세요';return}
+  if(pinH(v)===S.pinHash){try{localStorage.setItem('sched-pin-ok',S.pinHash)}catch(e){}document.getElementById('pinlock').classList.add('hidden');showApp();return}
+  i.classList.add('shake');document.getElementById('pinMsg').textContent='비밀번호가 달라요';setTimeout(()=>{i.classList.remove('shake');i.value='';i.focus()},450);
 }
-document.getElementById('pinPad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)pinKey(b.dataset.k)};
-document.addEventListener('keydown',e=>{if(document.getElementById('pinlock').classList.contains('hidden'))return;if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('⌫')});
+document.getElementById('pinForm').onsubmit=e=>{e.preventDefault();pinTry()};
+document.getElementById('pinIn').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);document.getElementById('pinMsg').textContent='';if(e.target.value.length===4)pinTry()};
 document.getElementById('sPinSet').onclick=()=>{const v=document.getElementById('sPinIn').value.trim();if(!/^\d{4}$/.test(v)){toast('숫자 4자리로 입력해 주세요');return}
   S.pinHash=pinH(v);try{localStorage.setItem('sched-pin-ok',S.pinHash)}catch(e){}addLog('비밀번호 설정');save();fillSettings();toast('비밀번호를 저장했어요. 다른 기기에서는 처음 한 번 입력해야 해요')};
 document.getElementById('sPinOff').onclick=e=>twoTap(e.target,'한 번 더 누르면 해제',()=>{delete S.pinHash;addLog('비밀번호 해제');save();fillSettings();toast('비밀번호를 해제했어요')});
+
+/* 직원용 보기 링크 */
+const VT=(location.hash.match(/^#v-([a-z0-9]+)$/)||[])[1]||null;let VIEW=false;
+function newTok(){const a=new Uint8Array(8);crypto.getRandomValues(a);return [...a].map(x=>x.toString(36)).join('').slice(0,12)}
+function viewURL(){return location.origin+location.pathname+'#v-'+S.viewToken}
+document.getElementById('sViewCopy').onclick=()=>fallbackCopy(viewURL(),()=>toast('직원용 링크를 복사했어요. 카톡으로 보내주세요'));
+document.getElementById('sViewNew').onclick=e=>twoTap(e.target,'한 번 더 누르면 바뀌어요',()=>{S.viewToken=newTok();addLog('직원용 보기 링크 새로 만듦');save();fillSettings();toast('새 링크를 만들었어요. 직원들에게 다시 보내주세요')});
+function enterView(){VIEW=true;document.body.classList.add('view');showApp()}
+function viewExpired(){document.getElementById('app').style.display='none';const l=document.getElementById('lock');l.classList.remove('hidden');
+  document.getElementById('lkMsg').textContent='이 보기 링크는 더 이상 쓸 수 없어요. 매니저님께 새 링크를 받아주세요.';document.getElementById('lkRetry').style.display='none'}
 
 /* 이번 달 초기화 */
 document.getElementById('btnReset').onclick=()=>{document.getElementById('rsTitle').textContent=`${Y}년 ${M}월 근무를 초기화할까요?`;show('resetm')};
@@ -964,6 +982,7 @@ function undoReset(){undoStack=[];redoStack=[];lastSnap=JSON.stringify(S);undoUI
 function undoUI(){document.getElementById('undo').disabled=!undoStack.length;document.getElementById('redo').disabled=!redoStack.length}
 const saveSync=save;
 save=function(){
+  if(VIEW)return;
   if(!undoing){
     const now_=Date.now(),lg=S.log&&S.log[0],label=lg&&now_-lg.t<2000?lg.x:'설정 수정';
     if(label==='설정 수정'&&now_-lastCap<1500&&undoStack.length&&undoStack[undoStack.length-1].label==='설정 수정'){/* 연속 입력은 한 번으로 */}
