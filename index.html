@@ -124,6 +124,16 @@ details.chcard[open] summary{margin-bottom:6px}
 .lk-m.hintm{color:var(--sub)}
 .sync{position:fixed;left:12px;bottom:12px;z-index:6;font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--sub);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .sync:empty{display:none}
+.sync{cursor:pointer}
+.devask{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#FFFBEA;border:1px solid #F3E3A3;border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:13px;color:#7A5B00}
+.devask span{width:100%}
+.devask input{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px}
+.lday{font-size:13px;font-weight:800;color:var(--sub);margin:14px 0 6px}
+.lday:first-child{margin-top:0}
+.lrow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.lrow b{font-weight:700;color:var(--sub);font-size:13px}
+.lrow .by{display:block;font-size:12px;color:var(--sub)}
+.lempty{color:var(--sub);font-size:14px;padding:20px 0;text-align:center}
 .sync.ok{color:#1D6F42}.sync.ing{color:#9A4B00}.sync.err{color:var(--red);border-color:#F7C6C8}
 .acct{font-size:14px;margin-bottom:8px;color:var(--ink)}
 .hint{font-size:13px;color:var(--sub);text-align:center;margin-top:12px}
@@ -284,6 +294,7 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
 <!-- day editor -->
 <div class="backdrop hidden" id="editor"><div class="panel">
   <h3><span id="edTitle"></span><button data-close>×</button></h3>
+  <div class="devask" id="devAsk"><span>이 기기 이름을 정하면 수정 기록에 표시돼요</span><input id="devAskIn" placeholder="예: 엄마 회사 PC"><button class="chip ok" id="devAskOk">저장</button></div>
   <div id="edRows"></div>
   <label class="chk"><input type="checkbox" id="edHoliday"> 공휴일 (빨간 날로 표시)</label>
   <div class="navrow"><button class="btn" id="edPrev">‹ 전날</button><button class="btn" id="edNext">다음날 ›</button><button class="btn primary" data-close>완료</button></div>
@@ -303,6 +314,8 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="field"><label>정기 휴무 (예: 19일, 없음)</label><input id="sReg"></div>
     <div class="field"><label>특이사항 (한 줄에 하나씩, 최대 3줄)</label><textarea id="sMemo" placeholder="예: 24~26일 매장 행사"></textarea></div>
   </div>
+  <div class="field"><label>이 기기 이름 (수정 기록에 표시)</label><input id="sDev" placeholder="예: 엄마 회사 PC"></div>
+  <div class="field"><label>수정 기록</label><button class="btn" id="sLog">수정 기록 보기</button></div>
   <div class="field"><label>서버 저장</label><div class="navrow"><button class="btn" id="sPull">서버에서 다시 불러오기</button></div></div>
   <div class="field"><label>다른 달 근무 가져오기</label><button class="btn" id="sCopyPrev">지난달 근무를 이번 달에 그대로 복사</button></div>
   <div class="field"><label>백업 (다른 기기로 옮길 때)</label>
@@ -318,6 +331,10 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
   <img id="prevImg" alt="근무표 이미지">
   <div class="navrow"><button class="btn primary" id="saveImg">이미지 저장</button><button class="btn" id="copyImg">이미지 복사</button><button class="btn" id="shareImg" style="display:none">카톡 공유</button></div>
   <p class="hint" style="margin-top:8px">휴대폰: [이미지 저장]을 누르거나 이미지를 길게 눌러 저장한 뒤 카톡으로 보내세요.<br>PC: [이미지 복사]를 누르고 카톡 대화창에 Ctrl+V 하면 바로 보내져요.</p>
+</div></div>
+<div class="backdrop hidden" id="logm"><div class="panel">
+  <h3>수정 기록<button data-close>×</button></h3>
+  <div id="logList"></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -356,7 +373,10 @@ const L=v=>!v?'':v[0]==='#'?v.slice(1):SH[v];
 const grp=v=>SH[v]?v:'X';
 const lab=k=>k?L(k):'없음';
 function changeList(){if(!baseOf())return null;const out=[];for(let d=1;d<=dim(Y,M);d++){const items=[];S.staff.forEach(s=>{const p=prevOf(d,s.id);if(p!==null)items.push({name:s.name,p,c:get(d,s.id)})});if(items.length)out.push({d,items})}return out}
-function saveBase(){S.base=S.base||{};S.base[key(Y,M)]={days:JSON.parse(JSON.stringify(mon().days))};save();render()}
+function devName(){try{return localStorage.getItem('sched-device')||''}catch(e){return ''}}
+function addLog(x){S.log=S.log||[];S.log.unshift({t:Date.now(),by:devName()||(/Mobi|Android|iPhone/.test(navigator.userAgent)?'이름 없는 휴대폰':'이름 없는 PC'),x});if(S.log.length>500)S.log.length=500}
+const dLab=(d,y=Y,m=M)=>`${m}/${d}(${DOW[new Date(y,m-1,d).getDay()]})`;
+function saveBase(){S.base=S.base||{};S.base[key(Y,M)]={days:JSON.parse(JSON.stringify(mon().days))};addLog(`${M}월 변경 표시 지움 (직원 안내 완료)`);save();render()}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)}
 
@@ -482,6 +502,7 @@ function render(){
 /* editor */
 function openEditor(d){edDay=d;fillEditor();show('editor')}
 function fillEditor(){
+  document.getElementById('devAsk').style.display=devName()?'none':'';
   const w=new Date(Y,M-1,edDay).getDay();
   document.getElementById('edTitle').textContent=`${M}월 ${edDay}일 (${DOW[w]})`;
   document.getElementById('edRows').innerHTML=S.staff.map(s=>{
@@ -492,24 +513,25 @@ function fillEditor(){
   }).join('');
   document.getElementById('edHoliday').checked=mon().holidays.includes(edDay);
 }
-function setVal(id,val){const days=mon().days;days[edDay]=days[edDay]||{};if(val)days[edDay][id]=val;else delete days[edDay][id];save();fillEditor();render()}
+function setVal(id,val){const days=mon().days;days[edDay]=days[edDay]||{};const prev=days[edDay][id]||'';if(prev===(val||''))return;
+  if(val)days[edDay][id]=val;else delete days[edDay][id];
+  const st=S.staff.find(x=>x.id===id);addLog(`${dLab(edDay)} ${st?st.name:''} ${lab(prev)} → ${lab(val)}`);
+  save();fillEditor();render()}
 document.getElementById('edRows').onclick=e=>{
   const ch=e.target.closest('.chip');
   if(ch){const id=ch.dataset.s;const t=ch.dataset.apply?document.querySelector(`[data-ci="${id}"]`).value.trim():ch.dataset.t;if(t)setVal(id,'#'+t);return}
   const b0=e.target.closest('.opt');
   if(b0&&b0.dataset.k==='#'){document.querySelector(`[data-cs="${b0.dataset.s}"]`).classList.toggle('hidden');return}
   const b=b0;if(!b)return;
-  const days=mon().days;days[edDay]=days[edDay]||{};
-  if(b.dataset.k)days[edDay][b.dataset.s]=b.dataset.k;else delete days[edDay][b.dataset.s];
-  save();fillEditor();render();
+  setVal(b.dataset.s,b.dataset.k);
 };
-document.getElementById('edHoliday').onchange=e=>{const h=mon().holidays;const i=h.indexOf(edDay);if(e.target.checked&&i<0)h.push(edDay);if(!e.target.checked&&i>=0)h.splice(i,1);save();render()};
+document.getElementById('edHoliday').onchange=e=>{const h=mon().holidays;const i=h.indexOf(edDay);if(e.target.checked&&i<0)h.push(edDay);if(!e.target.checked&&i>=0)h.splice(i,1);addLog(`${dLab(edDay)} 공휴일 ${e.target.checked?'표시':'해제'}`);save();render()};
 document.getElementById('edPrev').onclick=()=>{if(edDay>1){edDay--;fillEditor()}};
 document.getElementById('edNext').onclick=()=>{if(edDay<dim(Y,M)){edDay++;fillEditor()}};
 
 /* settings */
 function fillSettings(){
-  sTitle.value=S.title;sA.value=S.timeA;sB.value=S.timeB;sH.value=S.hours||'';
+  sDev.value=devName();sTitle.value=S.title;sA.value=S.timeA;sB.value=S.timeB;sH.value=S.hours||'';
   const q=hqOf();document.getElementById('sHqTitle').textContent=`${M}월 본사 엑셀 정보`;
   sPaid.value=q.paid??'';sReg.value=q.regular||'';sMemo.value=q.memo||'';
   sRemain.innerHTML=S.staff.map(s=>`<div class="staffrow"><span class="rn">${esc(s.name)}</span><input type="number" inputmode="numeric" data-rid="${s.id}" value="${q.remain&&q.remain[s.id]!=null?q.remain[s.id]:''}"></div>`).join('');
@@ -527,17 +549,17 @@ sTitle.oninput=()=>{S.title=sTitle.value;save();render()};
 sA.oninput=()=>{S.timeA=sA.value;save();render()};
 sB.oninput=()=>{S.timeB=sB.value;save();render()};
 sStaff.oninput=e=>{const s=S.staff.find(x=>x.id===e.target.dataset.id);if(s){s.name=e.target.value;save();render()}};
-sStaff.onclick=e=>{const id=e.target.dataset.del;if(!id)return;const s=S.staff.find(x=>x.id===id);twoTap(e.target,'확인',()=>{S.staff=S.staff.filter(x=>x.id!==id);if(view===id)view='all';save();fillSettings();render()})};
-document.getElementById('sAdd').onclick=()=>{S.staff.push({id:'s'+Date.now(),name:'새 직원'});save();fillSettings();render()};
-document.getElementById('sClear').onclick=e=>twoTap(e.target,'한 번 더 누르면 전부 삭제',()=>{mon().days={};save();render();toast('지웠어요')});
+sStaff.onclick=e=>{const id=e.target.dataset.del;if(!id)return;const s=S.staff.find(x=>x.id===id);twoTap(e.target,'확인',()=>{addLog(`직원 삭제: ${s.name}`);S.staff=S.staff.filter(x=>x.id!==id);if(view===id)view='all';save();fillSettings();render()})};
+document.getElementById('sAdd').onclick=()=>{S.staff.push({id:'s'+Date.now(),name:'새 직원'});addLog('직원 추가');save();fillSettings();render()};
+document.getElementById('sClear').onclick=e=>twoTap(e.target,'한 번 더 누르면 전부 삭제',()=>{mon().days={};addLog(`${M}월 근무 전체 삭제`);save();render();toast('지웠어요')});
 document.getElementById('sCopyPrev').onclick=e=>twoTap(e.target,'한 번 더 누르면 덮어쓰기',()=>{
   const py=M===1?Y-1:Y,pm=M===1?12:M-1,src=mon(py,pm).days;
   if(!Object.keys(src).length){toast('지난달 근무가 없어요');return}
   const days={};for(let d=1;d<=dim(Y,M);d++)if(src[d])days[d]={...src[d]};
-  mon().days=days;save();render();toast('복사했어요. 날짜별로 확인 후 고쳐주세요');
+  mon().days=days;addLog(`${M}월에 지난달 근무 복사`);save();render();toast('복사했어요. 날짜별로 확인 후 고쳐주세요');
 });
 document.getElementById('sExport').onclick=()=>{const s=JSON.stringify(S);document.getElementById('sBackup').value=s;fallbackCopy(s,()=>toast('백업 코드를 복사했어요'))};
-document.getElementById('sImport').onclick=()=>{try{const x=JSON.parse(document.getElementById('sBackup').value);if(!x.staff)throw 0;S=x;save();fillSettings();render();toast('불러왔어요')}catch(e){toast('백업 코드가 올바르지 않아요')}};
+document.getElementById('sImport').onclick=()=>{try{const x=JSON.parse(document.getElementById('sBackup').value);if(!x.staff)throw 0;S=x;addLog('백업 코드 불러오기');save();fillSettings();render();toast('불러왔어요')}catch(e){toast('백업 코드가 올바르지 않아요')}};
 
 function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.orig;fn();return}btn.dataset.orig=btn.textContent;btn.dataset.armed=1;btn.textContent=msg;setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.orig}},3000)}
 /* modals */
@@ -688,6 +710,22 @@ document.getElementById('btnXlsx').onclick=async()=>{
   }catch(e){console.error(e);toast('엑셀 만들기에 실패했어요')}
 };
 
+/* 수정 기록 */
+function logHTML(){
+  const L=S.log||[];if(!L.length)return '<div class="lempty">아직 기록이 없어요. 이제부터 근무를 고치면 여기에 남아요.</div>';
+  let h='',cur='';
+  L.forEach(e=>{const d=new Date(e.t),k=`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    if(k!==cur){cur=k;h+=`<div class="lday">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</div>`}
+    h+=`<div class="lrow"><b>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</b><div>${esc(e.x)}<span class="by">${esc(e.by)}</span></div></div>`});
+  return h;
+}
+function openLog(){document.getElementById('logList').innerHTML=logHTML();document.getElementById('settings').classList.add('hidden');show('logm')}
+document.getElementById('sLog').onclick=openLog;
+document.getElementById('sync').onclick=openLog;
+const sDev=document.getElementById('sDev');
+sDev.oninput=()=>{try{localStorage.setItem('sched-device',sDev.value.trim())}catch(e){}};
+document.getElementById('devAskOk').onclick=()=>{const v=document.getElementById('devAskIn').value.trim();if(!v)return;try{localStorage.setItem('sched-device',v)}catch(e){}fillEditor();toast('기기 이름을 저장했어요')};
+
 /* server sync (Supabase, 로그인 없음) */
 const SB_URL='https://yoxqdeqtbvnlxjoatyzz.supabase.co',SB_KEY='sb_publishable_B1kUlyJrxD-iIdeE1q3Nvg_SpTOLtpK',ROW='main';
 let sb=null,online=false,pushT=null,dirty=false,pulling=false,lastPushMs=0;
@@ -729,6 +767,7 @@ function listen(){
       render();
       if(!document.getElementById('editor').classList.contains('hidden'))fillEditor();
       if(!document.getElementById('settings').classList.contains('hidden'))fillSettings();
+      if(!document.getElementById('logm').classList.contains('hidden'))document.getElementById('logList').innerHTML=logHTML();
       toast('다른 기기에서 바뀐 근무표를 불러왔어요');setSync('실시간 연결됨','ok');
     }
   }).subscribe(st=>{if(st==='SUBSCRIBED'&&!dirty)setSync('실시간 연결됨','ok')});
