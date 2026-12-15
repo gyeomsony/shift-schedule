@@ -263,14 +263,10 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
 </style>
 </head>
 <body>
-<div class="lock" id="lock"><form class="lockbox" id="lkForm">
-  <div class="lk-ic">🔒</div>
-  <div class="lk-t">근무표 로그인</div><div class="lk-s" id="lkSub">등록된 계정으로 로그인하세요.</div>
-  <input type="email" id="lkEmail" placeholder="이메일" autocomplete="username">
-  <input type="password" id="lkPw" placeholder="비밀번호" autocomplete="current-password">
-  <div class="lk-m" id="lkMsg"></div>
-  <button class="btn primary" type="submit" id="lkGo">로그인</button>
-</form></div>
+<div class="lock" id="lock"><div class="lockbox">
+  <div class="lk-t">근무표</div><div class="lk-s" id="lkMsg">불러오는 중...</div>
+  <button class="btn primary" id="lkRetry" style="display:none">다시 시도</button>
+</div></div>
 <div class="sync" id="sync"></div>
 <div class="app" id="app" style="display:none">
   <div class="toolbar">
@@ -307,7 +303,7 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="field"><label>정기 휴무 (예: 19일, 없음)</label><input id="sReg"></div>
     <div class="field"><label>특이사항 (한 줄에 하나씩, 최대 3줄)</label><textarea id="sMemo" placeholder="예: 24~26일 매장 행사"></textarea></div>
   </div>
-  <div class="field"><label>계정</label><div class="acct" id="sAcct"></div><div class="navrow"><button class="btn" id="sPull">서버에서 다시 불러오기</button><button class="btn danger" id="sLogout">로그아웃</button></div></div>
+  <div class="field"><label>서버 저장</label><div class="navrow"><button class="btn" id="sPull">서버에서 다시 불러오기</button></div></div>
   <div class="field"><label>다른 달 근무 가져오기</label><button class="btn" id="sCopyPrev">지난달 근무를 이번 달에 그대로 복사</button></div>
   <div class="field"><label>백업 (다른 기기로 옮길 때)</label>
     <textarea id="sBackup" placeholder="여기에 백업 코드를 붙여넣고 [불러오기]"></textarea>
@@ -692,73 +688,44 @@ document.getElementById('btnXlsx').onclick=async()=>{
   }catch(e){console.error(e);toast('엑셀 만들기에 실패했어요')}
 };
 
-/* login + server sync (Supabase) */
+/* server sync (Supabase, 로그인 없음) */
 const SB_URL='https://yoxqdeqtbvnlxjoatyzz.supabase.co',SB_KEY='sb_publishable_B1kUlyJrxD-iIdeE1q3Nvg_SpTOLtpK',ROW='main';
-let sb=null,user=null,pushT=null,dirty=false,pulling=false;
+let sb=null,online=false,pushT=null,dirty=false,pulling=false;
 function setSync(t,c){const e=document.getElementById('sync');e.textContent=t;e.className='sync '+(c||'')}
-function lkMsg(t,c){const m=document.getElementById('lkMsg');m.textContent=t;m.className='lk-m '+(c||'')}
-function showLogin(msg){user=null;document.getElementById('app').style.display='none';document.querySelectorAll('.backdrop').forEach(b=>b.classList.add('hidden'));document.getElementById('lock').classList.remove('hidden');setSync('');lkMsg(msg||'');setTimeout(()=>document.getElementById('lkEmail').focus(),50)}
 function showApp(){document.getElementById('lock').classList.add('hidden');document.getElementById('app').style.display='';firstRender=true;render()}
 const saveLocal=save;
-save=function(){saveLocal();if(!user)return;dirty=true;setSync('저장 중...','ing');clearTimeout(pushT);pushT=setTimeout(push,700)};
+save=function(){saveLocal();if(!online)return;dirty=true;setSync('저장 중...','ing');clearTimeout(pushT);pushT=setTimeout(push,700)};
 async function push(){
-  if(!user)return;
-  const {error}=await sb.from('schedule').upsert({id:ROW,data:S,updated_at:new Date().toISOString(),updated_by:user.id});
-  if(error){setSync('저장 실패, 다시 시도 중','err');clearTimeout(pushT);pushT=setTimeout(push,5000);return}
-  dirty=false;setSync('저장됨','ok');
+  const {error}=await sb.from('schedule').upsert({id:ROW,data:S,updated_at:new Date().toISOString()});
+  if(error){setSync('저장 실패, 다시 시도 중','err');clearTimeout(pushT);pushT=setTimeout(push,5000);return false}
+  dirty=false;setSync('저장됨','ok');return true;
 }
 async function pull(){
-  if(!user||pulling||dirty)return;pulling=true;
+  if(pulling||dirty)return false;pulling=true;
   try{
-    const mem=await sb.from('members').select('user_id').eq('user_id',user.id).maybeSingle();
-    if(mem.error)throw mem.error;
-    if(!mem.data){await sb.auth.signOut();showLogin('아직 등록되지 않은 계정이에요. 관리자에게 등록을 요청하세요.');return false}
-    const {data,error}=await sb.from('schedule').select('data,updated_at').eq('id',ROW).maybeSingle();
+    const {data,error}=await sb.from('schedule').select('data').eq('id',ROW).maybeSingle();
     if(error)throw error;
     if(data&&data.data&&data.data.staff){S=data.data;saveLocal();setSync('최신 상태','ok')}
     else{await push()}
     return true;
-  }catch(e){setSync('서버 연결 실패, 이 기기에 임시 저장 중','err');return true}
+  }catch(e){setSync('서버 연결 실패: '+((e&&e.message)||''),'err');return false}
   finally{pulling=false}
 }
-async function afterLogin(u){
-  user=u;document.getElementById('sAcct').textContent=u.email+' 로 로그인됨';
-  setSync('불러오는 중...','ing');
-  if(await pull()!==false)showApp();
+async function start(){
+  const m=document.getElementById('lkMsg'),btn=document.getElementById('lkRetry');
+  m.textContent='불러오는 중...';btn.style.display='none';
+  if(!window.supabase){m.textContent='인터넷 연결을 확인해 주세요.';btn.style.display='';return}
+  sb=sb||window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
+  if(await pull()){online=true;showApp()}
+  else{m.textContent='서버에 연결하지 못했어요. '+document.getElementById('sync').textContent.replace('서버 연결 실패: ','');btn.style.display=''}
 }
-document.getElementById('lkForm').onsubmit=async e=>{
-  e.preventDefault();
-  if(!sb){lkMsg('인터넷 연결을 확인한 뒤 새로고침해 주세요');return}
-  const email=document.getElementById('lkEmail').value.trim(),pw=document.getElementById('lkPw').value;
-  if(!email||!pw){lkMsg('이메일과 비밀번호를 입력하세요');return}
-  lkMsg('로그인 중...','hintm');
-  const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
-  if(error){document.getElementById('lkPw').value='';const em=(error.message||'')+'';
-    let t='로그인 실패: '+em;
-    if(/invalid login credentials/i.test(em))t='이메일 또는 비밀번호가 달라요 (Invalid login credentials)';
-    else if(/not confirmed/i.test(em))t='이메일 인증이 안 된 계정이에요 (Email not confirmed)';
-    else if(/api key|apikey|jwt|unauthorized|401/i.test(em))t='서버 키가 맞지 않아요 ('+em+')';
-    else if(/fetch|network/i.test(em))t='서버에 연결하지 못했어요 ('+em+')';
-    lkMsg(t);return}
-  lkMsg('');afterLogin(data.user);
-};
-document.getElementById('sLogout').onclick=e=>twoTap(e.target,'한 번 더 누르면 로그아웃',async()=>{
-  if(dirty){clearTimeout(pushT);await push()}
-  try{await sb.auth.signOut()}catch(x){}
-  try{localStorage.removeItem(KEY)}catch(x){}
-  S=seed();showLogin('로그아웃했어요');
-});
+document.getElementById('lkRetry').onclick=()=>location.reload();
 document.getElementById('sPull').onclick=async()=>{if(dirty){toast('저장이 끝난 뒤 다시 눌러주세요');return}if(await pull()){render();fillSettings();toast('서버에서 다시 불러왔어요')}};
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&user&&!dirty){if(await pull())render()}});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&online&&!dirty){if(await pull())render()}});
 window.addEventListener('beforeunload',e=>{if(dirty){push();e.preventDefault();e.returnValue=''}});
 
 render();
-(async()=>{
-  if(!window.supabase){showLogin('인터넷 연결을 확인한 뒤 새로고침해 주세요');return}
-  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  const {data}=await sb.auth.getSession();
-  if(data&&data.session)afterLogin(data.session.user);else showLogin();
-})();
+start();
 </script>
 </body>
 </html>
