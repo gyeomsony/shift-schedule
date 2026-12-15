@@ -122,6 +122,19 @@ details.chcard[open] summary{margin-bottom:6px}
 .lockbox .btn{height:46px;font-size:15px}
 .lk-m{font-size:13px;color:var(--red);min-height:18px;line-height:1.5}
 .lk-m.hintm{color:var(--sub)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px}
+.ccard{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;white-space:normal;font-family:inherit}
+.ccard.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cn{font-size:16px;font-weight:800}
+.cc{display:flex;flex-wrap:wrap;gap:4px}
+.cc span{font-size:12px;font-weight:700;border-radius:6px;padding:3px 6px}
+.cc .A{background:var(--A-bg);color:var(--A-tx)}.cc .B{background:var(--B-bg);color:var(--B-tx)}.cc .O{background:var(--O-bg);color:#5F6B7D}.cc .V{background:var(--V-bg);color:var(--V-tx)}.cc .X{background:#EFEAFE;color:#5B3FD1}
+.cm{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-weight:700}
+.ok{color:#1D6F42}.warn{color:#B25E00}.bad{color:var(--red)}.mut{color:var(--sub)}
+.dcheck{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 0;font-size:13px}
+.drow b{margin-right:4px}.drow .sub{color:var(--sub)}
+.dchip{height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:#F7F8FA;font-size:12px;font-weight:700}
 .sync{position:fixed;left:12px;bottom:12px;z-index:6;font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--sub);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .sync:empty{display:none}
 .sync{cursor:pointer}
@@ -214,6 +227,11 @@ details.chcard[open] summary{margin-bottom:6px}
   .chcard{padding:10px 12px}
   .chlist{font-size:13px}
   .lst{padding:8px}
+  .checks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .ccard{padding:8px;border-radius:12px}
+  .cn{font-size:14px}
+  .cc span{font-size:10.5px;padding:2px 4px}
+  .cm{font-size:11px}
   .row{grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:9px 4px}
   .rd b{font-size:18px}
   .rb .ln span{font-size:14px!important}
@@ -283,12 +301,13 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
     <div class="nav"><button id="prev" aria-label="이전 달">‹</button><span id="ym"></span><button id="next" aria-label="다음 달">›</button><button class="todayb" id="today">오늘</button></div>
     <div class="actions"><button class="btn" id="btnSettings">설정</button><button class="btn xl" id="btnXlsx"><span class="lg-only">본사용 </span>엑셀</button><button class="btn primary" id="btnShare">이미지<span class="lg-only">로 저장/공유</span></button></div>
   </div>
-  <div class="tabrow"><div class="tabs" id="tabs"></div><div class="lay" id="lay"></div></div>
   <div class="seg" id="seg"></div>
   <div class="quick" id="quick"></div>
   <div id="changes"></div>
+  <div class="tabrow"><div class="tabs" id="tabs"></div><div class="lay" id="lay"></div></div>
+  <div id="checks"></div>
   <div id="sheet"></div>
-  <p class="hint">날짜 칸을 누르면 근무를 바꿀 수 있어요. 고친 내용은 이 휴대폰(브라우저)에 자동 저장됩니다.<br>위의 이름 탭을 누르면 직원별 근무표만 따로 이미지로 보낼 수 있어요.</p>
+  <p class="hint">날짜 칸을 누르면 근무를 바꿀 수 있어요. 고친 내용은 서버에 자동 저장됩니다.<br>직원 이름이나 점검 카드를 누르면 그 직원 근무표만 볼 수 있고, 그 화면 그대로 이미지로 보낼 수 있어요.</p>
 </div>
 
 <!-- day editor -->
@@ -488,12 +507,52 @@ function listHTML(){
 let layout;try{layout=localStorage.getItem('sched-layout')}catch(e){}
 if(!layout)layout=window.innerWidth<=640?'list':'cal';
 let firstRender=true;
+function monthCheck(){
+  const n=dim(Y,M),q=hqOf(),paid=q.paid===''||q.paid==null?null:+q.paid,out={staff:[],noA:[],noB:[],empty:[]};
+  for(let d=1;d<=n;d++){
+    const vs=S.staff.map(s=>get(d,s.id));
+    if(vs.every(v=>!v)){out.empty.push(d);continue}
+    const work=vs.filter(v=>v==='A'||v==='B');
+    if(work.length){if(!vs.includes('A'))out.noA.push(d);if(!vs.includes('B'))out.noB.push(d)}
+  }
+  S.staff.forEach(st=>{
+    const c={A:0,B:0,O:0,V:0,X:0};let run=0,best=0,bestEnd=0;
+    for(let d=1;d<=n;d++){const v=get(d,st.id);if(v)c[grp(v)]++;
+      if(v==='A'||v==='B'){run++;if(run>best){best=run;bestEnd=d}}else run=0}
+    out.staff.push({st,c,paid,run:best,runFrom:bestEnd-best+1,runTo:bestEnd});
+  });
+  return out;
+}
+function checksHTML(){
+  const k=monthCheck();
+  const dl=a=>a.map(d=>`<button class="dchip" data-go="${d}">${M}/${d}</button>`).join('');
+  let h=`<div class="checks">`;
+  k.staff.forEach(({st,c,paid,run,runFrom,runTo},i)=>{
+    const msgs=[];
+    if(paid==null)msgs.push(['mut','지급휴무 미입력']);
+    else if(c.O<paid)msgs.push(['warn',`휴무 ${paid-c.O}일 더 필요`]);
+    else if(c.O>paid)msgs.push(['bad',`휴무 ${c.O-paid}일 초과`]);
+    else msgs.push(['ok','휴무 일수 맞음']);
+    if(run>=6)msgs.push(['bad',`${run}일 연속 근무 (${M}/${runFrom}~${M}/${runTo})`]);
+    h+=`<button class="ccard ${view===st.id?'on':''}" data-v="${st.id}">
+      <div class="cn">${esc(st.name)}</div>
+      <div class="cc"><span class="A">오픈 ${c.A}</span><span class="B">마감 ${c.B}</span><span class="O">휴무 ${c.O}${paid!=null?'/'+paid:''}</span>${c.V?`<span class="V">연차 ${c.V}</span>`:''}${c.X?`<span class="X">기타 ${c.X}</span>`:''}</div>
+      <div class="cm">${msgs.map(([t,x])=>`<span class="${t}">${x}</span>`).join('')}</div></button>`;
+  });
+  const day=[];
+  if(k.noA.length)day.push(`<div class="drow"><b class="bad">오픈 없는 날</b>${dl(k.noA)}</div>`);
+  if(k.noB.length)day.push(`<div class="drow"><b class="bad">마감 없는 날</b>${dl(k.noB)}</div>`);
+  if(k.empty.length)day.push(`<div class="drow"><b class="mut">미입력 ${k.empty.length}일</b>${k.empty.length<=10?dl(k.empty):dl(k.empty.slice(0,10))+'...'}</div>`);
+  h+=`<div class="dcheck">${day.length?day.join(''):'<div class="drow"><b class="ok">날짜 점검 이상 없음</b><span class="sub">모든 날에 오픈과 마감이 있어요</span></div>'}</div></div>`;
+  return h;
+}
 function render(){
   document.getElementById('ym').textContent=`${Y}년 ${M}월`;
   document.getElementById('tabs').innerHTML=[['all','전체'],...S.staff.map(s=>[s.id,s.name])].map(([id,nm])=>`<button class="tab ${view===id?'on':''}" data-v="${id}">${esc(nm)}</button>`).join('');
   document.getElementById('seg').innerHTML=true?'':[['hl','전체에서 내 이름 강조'],['big','내 근무만 크게']].map(([k,t])=>`<button class="${pmode===k?'on':''}" data-m="${k}">${t}</button>`).join('');
   document.getElementById('quick').innerHTML=quickHTML();
   document.getElementById('changes').innerHTML=changesHTML();
+  document.getElementById('checks').innerHTML=checksHTML();
   document.getElementById('lay').innerHTML=[['cal','달력'],['list','목록']].map(([k,t])=>`<button class="${layout===k?'on':''}" data-l="${k}">${t}</button>`).join('');
   document.getElementById('sheet').innerHTML=layout==='list'?listHTML():paperHTML();
   if(firstRender){firstRender=false;if(layout==='list'&&now.getFullYear()===Y&&now.getMonth()+1===M){const el=document.getElementById('day-'+now.getDate());if(el)setTimeout(()=>el.scrollIntoView({block:'center'}),50)}}
@@ -570,6 +629,7 @@ document.querySelectorAll('.backdrop').forEach(b=>b.addEventListener('click',e=>
 document.getElementById('prev').onclick=()=>{if(--M<1){M=12;Y--}render()};
 document.getElementById('next').onclick=()=>{if(++M>12){M=1;Y++}render()};
 document.getElementById('seg').onclick=e=>{const b=e.target.closest('[data-m]');if(b){pmode=b.dataset.m;render()}};
+document.getElementById('checks').onclick=e=>{const g=e.target.closest('[data-go]');if(g){openEditor(+g.dataset.go);return}const c=e.target.closest('[data-v]');if(c){view=view===c.dataset.v?'all':c.dataset.v;render()}};
 document.getElementById('tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){view=b.dataset.v;render()}};
 document.getElementById('quick').onclick=e=>{const b=e.target.closest('[data-copy]');if(b)copyText(+b.dataset.copy)};
 document.getElementById('lay').onclick=e=>{const b=e.target.closest('[data-l]');if(b){layout=b.dataset.l;try{localStorage.setItem('sched-layout',layout)}catch(x){}render()}};
