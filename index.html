@@ -733,7 +733,13 @@ document.getElementById('lkForm').onsubmit=async e=>{
   if(!email||!pw){lkMsg('이메일과 비밀번호를 입력하세요');return}
   lkMsg('로그인 중...','hintm');
   const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
-  if(error){document.getElementById('lkPw').value='';lkMsg('이메일 또는 비밀번호가 달라요');return}
+  if(error){document.getElementById('lkPw').value='';const em=(error.message||'')+'';
+    let t='로그인 실패: '+em;
+    if(/invalid login credentials/i.test(em))t='이메일 또는 비밀번호가 달라요 (Invalid login credentials)';
+    else if(/not confirmed/i.test(em))t='이메일 인증이 안 된 계정이에요 (Email not confirmed)';
+    else if(/api key|apikey|jwt|unauthorized|401/i.test(em))t='서버 키가 맞지 않아요 ('+em+')';
+    else if(/fetch|network/i.test(em))t='서버에 연결하지 못했어요 ('+em+')';
+    lkMsg(t);return}
   lkMsg('');afterLogin(data.user);
 };
 document.getElementById('sLogout').onclick=e=>twoTap(e.target,'한 번 더 누르면 로그아웃',async()=>{
