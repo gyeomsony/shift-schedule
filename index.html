@@ -134,6 +134,10 @@ details.chcard[open] summary{margin-bottom:6px}
 .dcheck{grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
 .drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 0;font-size:13px}
 .drow b{margin-right:4px}.drow .sub{color:var(--sub)}
+.closedb{background:#4B5563;color:#fff;font-size:11px;font-weight:800;border-radius:5px;padding:3px 0;text-align:center;margin-bottom:3px}
+.rb .closedb{padding:5px 10px;font-size:13px;margin:0}
+.export-host .closedb{font-size:14px;padding:5px 0}
+.fhint{font-size:12.5px;color:var(--sub);margin-top:6px;line-height:1.5}
 .dchip{height:26px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:#F7F8FA;font-size:12px;font-weight:700}
 .sync{position:fixed;left:12px;bottom:12px;z-index:6;font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--sub);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .sync:empty{display:none}
@@ -315,7 +319,8 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
   <h3><span id="edTitle"></span><button data-close>×</button></h3>
   <div class="devask" id="devAsk"><span>이 기기 이름을 정하면 수정 기록에 표시돼요</span><input id="devAskIn" placeholder="예: 엄마 회사 PC"><button class="chip ok" id="devAskOk">저장</button></div>
   <div id="edRows"></div>
-  <label class="chk"><input type="checkbox" id="edHoliday"> 공휴일 (빨간 날로 표시)</label>
+  <label class="chk"><input type="checkbox" id="edHoliday"> 공휴일 (빨간 날, 평일이면 지급휴무 +1일)</label>
+  <label class="chk"><input type="checkbox" id="edClosed"> 정기휴무 (매장 쉬는 날, 전원 휴무로 계산)</label>
   <div class="navrow"><button class="btn" id="edPrev">‹ 전날</button><button class="btn" id="edNext">다음날 ›</button><button class="btn primary" data-close>완료</button></div>
 </div></div>
 
@@ -328,9 +333,9 @@ function twoTap(btn,msg,fn){if(btn.dataset.armed){delete btn.dataset.armed;btn.t
   <div class="field"><label>마감(B) 근무 시간 (예: 11시~8시)</label><input id="sB" placeholder="비워두면 표시 안 함"></div>
   <div class="field"><label>A, B 하루 근무시간 (본사 엑셀용)</label><input id="sH" placeholder="예: 8H"></div>
   <div class="hqbox"><div class="hqt" id="sHqTitle"></div>
-    <div class="field"><label>지급휴무 일수</label><input id="sPaid" type="number" inputmode="numeric"></div>
+    <div class="field"><label>지급휴무 일수 (비워두면 자동 계산)</label><input id="sPaid" type="number" inputmode="numeric"><div class="fhint" id="sPaidAuto"></div></div>
     <div class="field"><label>잔여연차 (직원별)</label><div id="sRemain"></div></div>
-    <div class="field"><label>정기 휴무 (예: 19일, 없음)</label><input id="sReg"></div>
+    <div class="field"><label>정기 휴무</label><div class="fhint" id="sRegInfo"></div></div>
     <div class="field"><label>특이사항 (한 줄에 하나씩, 최대 3줄)</label><textarea id="sMemo" placeholder="예: 24~26일 매장 행사"></textarea></div>
   </div>
   <div class="field"><label>이 기기 이름 (수정 기록에 표시)</label><input id="sDev" placeholder="예: 엄마 회사 PC"></div>
@@ -401,6 +406,7 @@ function toast(t){const e=document.getElementById('toast');e.textContent=t;e.cla
 
 function dayBody(d,person){
   let h='';
+  if(closedOf().includes(d))h+='<div class="closedb">정기휴무</div>';
     if(person&&pmode==='big'){
       const v=get(d,person.id);
       const pv=prevOf(d,person.id);
@@ -419,8 +425,8 @@ function dayBody(d,person){
       by.X.forEach(o=>off.push(`<span class="x">${esc(o.t)} ${nm(o)}</span>`));
       if(off.length)h+=`<div class="offs">${off.join('<br>')}</div>`;
       const any=by.A.length+by.B.length;
-      if(!person&&any&&!by.A.length)h+='<div class="warn">오픈 없음</div> ';
-      if(!person&&any&&!by.B.length)h+='<div class="warn">마감 없음</div>';
+      if(!person&&any&&!by.A.length&&!closedOf().includes(d))h+='<div class="warn">오픈 없음</div> ';
+      if(!person&&any&&!by.B.length&&!closedOf().includes(d))h+='<div class="warn">마감 없음</div>';
     }
   return h;
 }
@@ -508,8 +514,9 @@ let layout;try{layout=localStorage.getItem('sched-layout')}catch(e){}
 if(!layout)layout=window.innerWidth<=640?'list':'cal';
 let firstRender=true;
 function monthCheck(){
-  const n=dim(Y,M),q=hqOf(),paid=q.paid===''||q.paid==null?null:+q.paid,out={staff:[],noA:[],noB:[],empty:[]};
+  const n=dim(Y,M),paid=paidOf(),cl=closedOf(),out={staff:[],noA:[],noB:[],empty:[]};
   for(let d=1;d<=n;d++){
+    if(cl.includes(d))continue;
     const vs=S.staff.map(s=>get(d,s.id));
     if(vs.every(v=>!v)){out.empty.push(d);continue}
     const work=vs.filter(v=>v==='A'||v==='B');
@@ -517,7 +524,7 @@ function monthCheck(){
   }
   S.staff.forEach(st=>{
     const c={A:0,B:0,O:0,V:0,X:0};let run=0,best=0,bestEnd=0;
-    for(let d=1;d<=n;d++){const v=get(d,st.id);if(v)c[grp(v)]++;
+    c.C=0;for(let d=1;d<=n;d++){const v=get(d,st.id);if(v)c[grp(v)]++;if(cl.includes(d)&&v!=='O'&&(!v||v==='')){c.O++;c.C++}
       if(v==='A'||v==='B'){run++;if(run>best){best=run;bestEnd=d}}else run=0}
     out.staff.push({st,c,paid,run:best,runFrom:bestEnd-best+1,runTo:bestEnd});
   });
@@ -536,7 +543,7 @@ function checksHTML(){
     if(run>=6)msgs.push(['bad',`${run}일 연속 근무 (${M}/${runFrom}~${M}/${runTo})`]);
     h+=`<button class="ccard ${view===st.id?'on':''}" data-v="${st.id}">
       <div class="cn">${esc(st.name)}</div>
-      <div class="cc"><span class="A">오픈 ${c.A}</span><span class="B">마감 ${c.B}</span><span class="O">휴무 ${c.O}${paid!=null?'/'+paid:''}</span>${c.V?`<span class="V">연차 ${c.V}</span>`:''}${c.X?`<span class="X">기타 ${c.X}</span>`:''}</div>
+      <div class="cc"><span class="A">오픈 ${c.A}</span><span class="B">마감 ${c.B}</span><span class="O">휴무 ${c.O}${paid!=null?'/'+paid:''}${c.C?` (정기${c.C})`:''}</span>${c.V?`<span class="V">연차 ${c.V}</span>`:''}${c.X?`<span class="X">기타 ${c.X}</span>`:''}</div>
       <div class="cm">${msgs.map(([t,x])=>`<span class="${t}">${x}</span>`).join('')}</div></button>`;
   });
   const day=[];
@@ -571,6 +578,7 @@ function fillEditor(){
     <div class="custom ${cu?'':'hidden'}" data-cs="${s.id}">${['훈련','본사','교육','지원근무'].map(t=>`<button class="chip" data-s="${s.id}" data-t="${t}">${t}</button>`).join('')}<input placeholder="직접 입력" data-ci="${s.id}" value="${cu?esc(v.slice(1)):''}"><button class="chip ok" data-s="${s.id}" data-apply="1">적용</button></div>`;
   }).join('');
   document.getElementById('edHoliday').checked=mon().holidays.includes(edDay);
+  document.getElementById('edClosed').checked=closedOf().includes(edDay);
 }
 function setVal(id,val){const days=mon().days;days[edDay]=days[edDay]||{};const prev=days[edDay][id]||'';if(prev===(val||''))return;
   if(val)days[edDay][id]=val;else delete days[edDay][id];
@@ -585,6 +593,9 @@ document.getElementById('edRows').onclick=e=>{
   setVal(b.dataset.s,b.dataset.k);
 };
 document.getElementById('edHoliday').onchange=e=>{const h=mon().holidays;const i=h.indexOf(edDay);if(e.target.checked&&i<0)h.push(edDay);if(!e.target.checked&&i>=0)h.splice(i,1);addLog(`${dLab(edDay)} 공휴일 ${e.target.checked?'표시':'해제'}`);save();render()};
+document.getElementById('edClosed').onchange=e=>{const mm=mon();const c=[...closedOf()];const i=c.indexOf(edDay);
+  if(e.target.checked&&i<0)c.push(edDay);if(!e.target.checked&&i>=0)c.splice(i,1);c.sort((a,b)=>a-b);mm.closed=c;
+  addLog(`${dLab(edDay)} 정기휴무 ${e.target.checked?'지정':'해제'}`);save();render()};
 document.getElementById('edPrev').onclick=()=>{if(edDay>1){edDay--;fillEditor()}};
 document.getElementById('edNext').onclick=()=>{if(edDay<dim(Y,M)){edDay++;fillEditor()}};
 
@@ -592,15 +603,21 @@ document.getElementById('edNext').onclick=()=>{if(edDay<dim(Y,M)){edDay++;fillEd
 function fillSettings(){
   sDev.value=devName();sTitle.value=S.title;sA.value=S.timeA;sB.value=S.timeB;sH.value=S.hours||'';
   const q=hqOf();document.getElementById('sHqTitle').textContent=`${M}월 본사 엑셀 정보`;
-  sPaid.value=q.paid??'';sReg.value=q.regular||'';sMemo.value=q.memo||'';
+  sPaid.value=q.paid??'';sMemo.value=q.memo||'';const pa=paidAuto();
+  document.getElementById('sPaidAuto').textContent=`자동 계산: ${pa.total}일 (토, 일 ${pa.we}일 + 평일 공휴일 ${pa.wh}일)`+(q.paid!==''&&q.paid!=null&&+q.paid!==pa.total?'. 지금은 직접 입력한 값을 쓰고 있어요':'');
+  const cl=closedOf();document.getElementById('sRegInfo').textContent=(cl.length?cl.map(d=>dLab(d)).join(', '):'없음')+' (날짜를 눌러 수정 창에서 정기휴무를 체크해 지정해요)';
   sRemain.innerHTML=S.staff.map(s=>`<div class="staffrow"><span class="rn">${esc(s.name)}</span><input type="number" inputmode="numeric" data-rid="${s.id}" value="${q.remain&&q.remain[s.id]!=null?q.remain[s.id]:''}"></div>`).join('');
   sStaff.innerHTML=S.staff.map(s=>`<div class="staffrow"><input value="${esc(s.name)}" data-id="${s.id}"><button data-del="${s.id}" aria-label="삭제">삭제</button></div>`).join('');
 }
-function hqOf(y=Y,m=M){const mm=mon(y,m);if(!mm.hq){const py=m===1?y-1:y,pm=m===1?12:m-1,pv=(S.months[key(py,pm)]||{}).hq;mm.hq={paid:pv?pv.paid:'',remain:pv?{...pv.remain}:{},regular:'',memo:''}}return mm.hq}
-const sH=document.getElementById('sH'),sPaid=document.getElementById('sPaid'),sReg=document.getElementById('sReg'),sMemo=document.getElementById('sMemo'),sRemain=document.getElementById('sRemain');
+function hqOf(y=Y,m=M){const mm=mon(y,m);if(!mm.hq){const py=m===1?y-1:y,pm=m===1?12:m-1,pv=(S.months[key(py,pm)]||{}).hq;mm.hq={paid:'',remain:pv?{...pv.remain}:{},regular:'',memo:''}}return mm.hq}
+function closedOf(y=Y,m=M){const mm=S.months[key(y,m)];if(!mm)return [];if(Array.isArray(mm.closed))return mm.closed;
+  const t=(mm.hq&&mm.hq.regular)||'',n=dim(y,m);return (t.match(/\d+/g)||[]).map(Number).filter(d=>d>=1&&d<=n)}
+function paidAuto(y=Y,m=M){const n=dim(y,m),hol=(S.months[key(y,m)]||{}).holidays||[];let we=0,wh=0;
+  for(let d=1;d<=n;d++){const w=new Date(y,m-1,d).getDay();if(w==0||w==6)we++;else if(hol.includes(d))wh++}return {we,wh,total:we+wh}}
+function paidOf(y=Y,m=M){const q=(S.months[key(y,m)]||{}).hq;return q&&q.paid!==''&&q.paid!=null?+q.paid:paidAuto(y,m).total}
+const sH=document.getElementById('sH'),sPaid=document.getElementById('sPaid'),sMemo=document.getElementById('sMemo'),sRemain=document.getElementById('sRemain');
 sH.oninput=()=>{S.hours=sH.value;save()};
-sPaid.oninput=()=>{hqOf().paid=sPaid.value===''?'':+sPaid.value;save()};
-sReg.oninput=()=>{hqOf().regular=sReg.value;save()};
+sPaid.oninput=()=>{hqOf().paid=sPaid.value===''?'':+sPaid.value;save();render()};
 sMemo.oninput=()=>{hqOf().memo=sMemo.value;save()};
 sRemain.oninput=e=>{const id=e.target.dataset.rid;if(!id)return;const q=hqOf();q.remain=q.remain||{};q.remain[id]=e.target.value===''?'':+e.target.value;save()};
 const sTitle=document.getElementById('sTitle'),sA=document.getElementById('sA'),sB=document.getElementById('sB'),sStaff=document.getElementById('sStaff');
@@ -716,7 +733,7 @@ function buildSheet(wb,y,m){
   }
   const lastRow=r-1;
   // 오른쪽: 휴무 일수
-  ws.mergeCells('J3:M4');cell('J3',` ${m}월 - 휴무 ${hq.paid===''||hq.paid==null?'':hq.paid}일`);box(3,10,4,13);
+  ws.mergeCells('J3:M4');cell('J3',` ${m}월 - 휴무 ${paidOf(y,m)}일`);box(3,10,4,13);
   // 집계표
   ws.mergeCells('J6:K6');
   const H=[['J6','지급휴무'],['L6','A'],['M6','B'],['N6',''],['O6',''],['P6','총일수'],['Q6','연차'],['R6','잔여연차'],['S6','휴무'],['T6','미휴무']];
@@ -728,7 +745,7 @@ function buildSheet(wb,y,m){
     const rr=7+i,st=ST[i];
     for(let c=10;c<=20;c++){const x=ws.getCell(rr,c);x.font=F();x.alignment=C;x.border={left:c===10?md:th,right:c===20?md:th,bottom:rr===tblEnd?md:th};if(c>=17)x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF92D050'}}}
     if(!st)continue;
-    const R_=staffRows[i],ct=cnt[st.id],paid=hq.paid===''||hq.paid==null?null:+hq.paid,rem=hq.remain&&hq.remain[st.id]!==''&&hq.remain[st.id]!=null?+hq.remain[st.id]:null;
+    const R_=staffRows[i],ct=cnt[st.id],paid=paidOf(y,m),rem=hq.remain&&hq.remain[st.id]!==''&&hq.remain[st.id]!=null?+hq.remain[st.id]:null;
     ws.getCell(rr,10).value=st.name;ws.getCell(rr,10).font=F({color:{argb:PCOL[i%PCOL.length]}});
     if(paid!=null)ws.getCell(rr,11).value=paid;
     ws.getCell(rr,12).value={formula:cf(R_,'A'),result:ct.A};
@@ -745,7 +762,7 @@ function buildSheet(wb,y,m){
   box(ms,10,ms+2,20);
   // 정기 휴무
   const rg=ms+4;ws.mergeCells(rg,10,rg+1,13);
-  const g=ws.getCell(rg,10);g.value=`정기 휴무 : ${hq.regular||'없음'}`;g.font=F({color:{argb:'FFFF0000'}});g.alignment=C;
+  const g=ws.getCell(rg,10);const cl_=closedOf(y,m);g.value=`정기 휴무 : ${cl_.length?cl_.join('/')+'일':'없음'}`;g.font=F({color:{argb:'FFFF0000'}});g.alignment=C;
   g.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD8E4BC'}};box(rg,10,rg+1,13);
   // 근무시간
   const tm=rg+3;
