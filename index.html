@@ -849,12 +849,16 @@ async function push(){
   if(error){setSync('저장 실패, 다시 시도 중','err');clearTimeout(pushT);pushT=setTimeout(push,5000);return false}
   dirty=false;setSync('저장됨','ok');return true;
 }
+function canon(o){if(Array.isArray(o))return '['+o.map(canon).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}';return JSON.stringify(o)}
+function tsMs(u){let x=String(u).replace(' ','T').replace(/(\.\d{3})\d+/,'$1').replace(/([+-]\d{2})$/,'$1:00');const t=new Date(x).getTime();return isNaN(t)?0:t}
 async function pull(){
   if(pulling||dirty)return false;pulling=true;
   try{
     const {data,error}=await sb.from('schedule').select('data').eq('id',ROW).maybeSingle();
     if(error)throw error;
-    if(data&&data.data&&data.data.staff){S=data.data;saveLocal();setSync('최신 상태','ok');undoReset()}
+    if(data&&data.data&&data.data.staff){
+      if(canon(data.data)===canon(S)){setSync(online?'실시간 연결됨':'최신 상태','ok');return 'same'}
+      S=data.data;saveLocal();setSync('최신 상태','ok');undoReset()}
     else{await push()}
     return true;
   }catch(e){setSync('서버 연결 실패: '+((e&&e.message)||''),'err');return false}
@@ -871,9 +875,9 @@ async function start(){
 function listen(){
   sb.channel('schedule-main').on('postgres_changes',{event:'*',schema:'public',table:'schedule',filter:'id=eq.'+ROW},async p=>{
     const u=p.new&&p.new.updated_at;
-    if(u&&Math.abs(new Date(u).getTime()-lastPushMs)<5)return; // 내가 저장한 것
+    if(u&&Math.abs(tsMs(u)-lastPushMs)<5)return; // 내가 저장한 것
     if(dirty)return;
-    if(await pull()){
+    if((await pull())===true){
       render();
       if(!document.getElementById('editor').classList.contains('hidden'))fillEditor();
       if(!document.getElementById('settings').classList.contains('hidden'))fillSettings();
@@ -884,7 +888,7 @@ function listen(){
 }
 document.getElementById('lkRetry').onclick=()=>location.reload();
 document.getElementById('sPull').onclick=async()=>{if(dirty){toast('저장이 끝난 뒤 다시 눌러주세요');return}if(await pull()){render();fillSettings();toast('서버에서 다시 불러왔어요')}};
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&online&&!dirty){if(await pull())render()}});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&online&&!dirty){if((await pull())===true)render()}});
 window.addEventListener('beforeunload',e=>{if(dirty){push();e.preventDefault();e.returnValue=''}});
 
 /* 되돌리기 */
