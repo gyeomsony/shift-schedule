@@ -810,8 +810,14 @@ function buildSheet(wb,y,m){
     });
     for(let c=0;c<7;c++){
       const d=w*7+c-first+1;if(!(d>=1&&d<=n&&clM.includes(d)))continue;
+      const yb={style:'medium',color:{argb:'FFFFFF00'}};
+      for(let i=0;i<k;i++){const rr=r+1+i;
+        ws.getCell(rr,c+2).border={left:yb,right:yb,top:i===0?yb:undefined,bottom:i===k-1?yb:undefined};
+        if(c>0){const L=ws.getCell(rr,c+1);L.border={...(L.border||{}),right:yb}}
+        if(c<6){const Rr=ws.getCell(rr,c+3);Rr.border={...(Rr.border||{}),left:yb}}}
+      {const D=ws.getCell(r,c+2);D.border={...(D.border||{}),bottom:yb}}
       if(k>1)ws.mergeCells(r+1,c+2,r+k,c+2);
-      const x=ws.getCell(r+1,c+2);x.value='정휴';x.font=F({bold:true,color:{argb:'FFFFFF00'}});x.alignment=C;x.border={left:md,right:md,bottom:md};
+      const x=ws.getCell(r+1,c+2);x.value='정기휴무';x.font=F({bold:true,color:{argb:'FF000000'}});x.alignment=C;
     }
     r+=blk;
   }
@@ -837,7 +843,7 @@ function buildSheet(wb,y,m){
     ws.getCell(rr,16).value={formula:`SUM(L${rr}:O${rr})`,result:ct.A+ct.B};
     ws.getCell(rr,17).value={formula:cf(R_,'연차'),result:ct.V};
     if(rem!=null)ws.getCell(rr,18).value=rem;
-    ws.getCell(rr,19).value={formula:R_.map((x,wi)=>`COUNTIF(B${x}:H${x},"휴무")+COUNTIF(B${staffRows[0][wi]}:H${staffRows[0][wi]},"정휴")`).join('+'),result:ct.O};
+    ws.getCell(rr,19).value={formula:R_.map((x,wi)=>`COUNTIF(B${x}:H${x},"휴무")+COUNTIF(B${staffRows[0][wi]}:H${staffRows[0][wi]},"정기휴무")`).join('+'),result:ct.O};
     ws.getCell(rr,20).value={formula:`K${rr}-S${rr}`,result:(paid||0)-ct.O};
   }
   // 특이사항
