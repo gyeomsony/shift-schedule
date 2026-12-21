@@ -811,7 +811,7 @@ function buildSheet(wb,y,m){
     for(let c=0;c<7;c++){
       const d=w*7+c-first+1;if(!(d>=1&&d<=n&&clM.includes(d)))continue;
       if(k>1)ws.mergeCells(r+1,c+2,r+k,c+2);
-      const x=ws.getCell(r+1,c+2);x.value='정휴';x.font=F();x.alignment=C;x.border={left:md,right:md,bottom:md};
+      const x=ws.getCell(r+1,c+2);x.value='정휴';x.font=F({bold:true,color:{argb:'FFFFFF00'}});x.alignment=C;x.border={left:md,right:md,bottom:md};
     }
     r+=blk;
   }
