@@ -789,14 +789,14 @@ function buildSheet(wb,y,m){
     c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF8CBAD'}};c.border={top:md,bottom:md,left:md,right:md}});
   // 달력
   const first=new Date(y,m-1,1).getDay(),n=dim(y,m),weeks=Math.ceil((first+n)/7);
-  const staffRows=ST.map(()=>[]);let r=3;const clM=closedOf(y,m);
+  const staffRows=ST.map(()=>[]);let r=3;const clM=closedOf(y,m);const yb={style:'medium',color:{argb:'FFFFFF00'}};let ylwTop=new Set();
   const cnt={};ST.forEach(s=>cnt[s.id]={A:0,B:0,O:0,V:0});
   for(let w=0;w<weeks;w++){
     ws.getRow(r).height=18;
     for(let c=0;c<7;c++){
       const d=w*7+c-first+1,x=ws.getCell(r,c+2);
       if(d>=1&&d<=n){x.value=d;x.font=F({color:{argb:(c==0||c==6||mm.holidays.includes(d))?'FFFF0000':'FF000000'}})}else x.font=F();
-      x.alignment=C;x.border={top:md,bottom:db,left:md,right:md};
+      x.alignment=C;x.border={top:ylwTop.has(c)?yb:md,bottom:db,left:md,right:md};
     }
     ST.forEach((st,i)=>{
       const rr=r+1+i,col={argb:PCOL[i%PCOL.length]};staffRows[i].push(rr);ws.getRow(rr).height=18;
@@ -808,18 +808,19 @@ function buildSheet(wb,y,m){
         x.font=F({color:col});x.alignment=C;x.border={left:md,right:md,bottom:i===k-1?md:th};
       }
     });
+    const nextTop=new Set();
     for(let c=0;c<7;c++){
       const d=w*7+c-first+1;if(!(d>=1&&d<=n&&clM.includes(d)))continue;
-      const yb={style:'medium',color:{argb:'FFFFFF00'}};
-      for(let i=0;i<k;i++){const rr=r+1+i;
+      if(k>1)ws.mergeCells(r+1,c+2,r+k,c+2);
+      const x=ws.getCell(r+1,c+2);x.value='정기휴무';x.font=F({bold:true,color:{argb:'FF000000'}});x.alignment=C;
+      for(let i=0;i<k;i++){const rr=r+1+i;  // 합친 뒤 칸마다 테두리를 다시 지정
         ws.getCell(rr,c+2).border={left:yb,right:yb,top:i===0?yb:undefined,bottom:i===k-1?yb:undefined};
         if(c>0){const L=ws.getCell(rr,c+1);L.border={...(L.border||{}),right:yb}}
         if(c<6){const Rr=ws.getCell(rr,c+3);Rr.border={...(Rr.border||{}),left:yb}}}
       {const D=ws.getCell(r,c+2);D.border={...(D.border||{}),bottom:yb}}
-      if(k>1)ws.mergeCells(r+1,c+2,r+k,c+2);
-      const x=ws.getCell(r+1,c+2);x.value='정기휴무';x.font=F({bold:true,color:{argb:'FF000000'}});x.alignment=C;
+      nextTop.add(c);
     }
-    r+=blk;
+    ylwTop=nextTop;r+=blk;
   }
   const lastRow=r-1;
   // 오른쪽: 휴무 일수
