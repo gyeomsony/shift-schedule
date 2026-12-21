@@ -803,11 +803,16 @@ function buildSheet(wb,y,m){
       cell(ws.getCell(rr,1).address,st.name,F({color:col}));
       for(let c=0;c<7;c++){
         const d=w*7+c-first+1,v=(d>=1&&d<=n)?get(d,st.id,y,m):'',x=ws.getCell(rr,c+2);
-        if(v){x.value=txt(v);if(cnt[st.id][v]!==undefined)cnt[st.id][v]++}
-        else if(d>=1&&d<=n&&clM.includes(d)){x.value='정기휴무';cnt[st.id].O++}
+        if(d>=1&&d<=n&&clM.includes(d)){cnt[st.id].O++}  // 정기휴무: 아래에서 칸을 합쳐 정휴로 표시
+        else if(v){x.value=txt(v);if(cnt[st.id][v]!==undefined)cnt[st.id][v]++}
         x.font=F({color:col});x.alignment=C;x.border={left:md,right:md,bottom:i===k-1?md:th};
       }
     });
+    for(let c=0;c<7;c++){
+      const d=w*7+c-first+1;if(!(d>=1&&d<=n&&clM.includes(d)))continue;
+      if(k>1)ws.mergeCells(r+1,c+2,r+k,c+2);
+      const x=ws.getCell(r+1,c+2);x.value='정휴';x.font=F();x.alignment=C;x.border={left:md,right:md,bottom:md};
+    }
     r+=blk;
   }
   const lastRow=r-1;
@@ -832,7 +837,7 @@ function buildSheet(wb,y,m){
     ws.getCell(rr,16).value={formula:`SUM(L${rr}:O${rr})`,result:ct.A+ct.B};
     ws.getCell(rr,17).value={formula:cf(R_,'연차'),result:ct.V};
     if(rem!=null)ws.getCell(rr,18).value=rem;
-    ws.getCell(rr,19).value={formula:cf(R_,'*휴무'),result:ct.O};
+    ws.getCell(rr,19).value={formula:R_.map((x,wi)=>`COUNTIF(B${x}:H${x},"휴무")+COUNTIF(B${staffRows[0][wi]}:H${staffRows[0][wi]},"정휴")`).join('+'),result:ct.O};
     ws.getCell(rr,20).value={formula:`K${rr}-S${rr}`,result:(paid||0)-ct.O};
   }
   // 특이사항
