@@ -481,7 +481,7 @@ function toast(t){const e=document.getElementById('toast');e.textContent=t;e.cla
 
 function dayBody(d,person){
   let h='';
-  if(closedOf().includes(d))return '<div class="closedfill"><b>정기<wbr>휴무</b><span>매장 쉬는 날</span></div>';
+  if(closedOf().includes(d))return '<div class="closedfill"><b>정기<wbr>휴무</b></div>';
     if(person&&pmode==='big'){
       const v=get(d,person.id);
       const pv=prevOf(d,person.id);
